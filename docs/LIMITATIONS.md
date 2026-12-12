@@ -28,6 +28,7 @@
   space. Continuous output and backpressure do not imply a bounded total log size.
 - Live NIC capture and Slowloris are optional, unimplemented extensions. No claim
   of live drop-rate, live alert latency or HTTP reassembly validation is made.
-- No instructor PCAP files or manual reference intervals were supplied. Real
-  academic evaluation, threshold calibration, largest-course-capture benchmark
-  and data-specific screenshots/report evidence remain pending.
+- Seven instructor captures are supplied in DataSet/ and analyzed through the
+  course runner. Independent incident labels are not supplied; precision,
+  recall and onset delay remain unmeasured. Default thresholds are not tuned.
+  Course findings and the largest-file benchmark are in reports/COURSE_DATASET.md.

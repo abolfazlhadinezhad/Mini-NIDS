@@ -64,7 +64,9 @@ def expected_fields(packet):
         "frame.len": r.original_length,
         "frame.cap_len": len(r.data),
     }
-    if e:
+    # Unsupported length-based 802.3/LLC/ISL frames can expose inner Ethernet
+    # fields in tshark. Validate their capture envelopes, not an inner L2 view.
+    if e and struct.unpack_from("!H", r.data, 12)[0] >= 0x0600:
         values.update(
             {
                 "eth.src": e.src,
@@ -133,7 +135,7 @@ def expected_fields(packet):
     return values
 
 
-def compare(pcap, executable):
+def compare(pcap, executable, reference_pcap=None):
     args = [
         str(executable),
         "-n",
@@ -152,12 +154,12 @@ def compare(pcap, executable):
     ]
     for field in FIELDS:
         args.extend(["-e", field])
-    checked, mismatches, count = Counter(), [], 0
+    checked, mismatches, count, mismatch_count, unsupported_l2 = Counter(), [], 0, 0, 0
     # Explicit directory keeps project temporary assets within the workspace.
     with (
         tempfile.TemporaryFile(dir=Path(pcap).parent) as err,
         open(pcap, "rb") as source,
-        open(pcap, "rb") as reference_input,
+        open(reference_pcap or pcap, "rb") as reference_input,
     ):
         process = subprocess.Popen(
             args,
@@ -180,7 +182,10 @@ def compare(pcap, executable):
                         detail = f"expected {len(FIELDS)} fields, got {len(row)}: {row!r}"
                     raise ValueError(f"invalid tshark output at packet {record.index}: {detail}")
                 actual = dict(zip(FIELDS, row, strict=True))
-                for field, expected in expected_fields(parse_packet(record)).items():
+                packet = parse_packet(record)
+                if packet.ethernet and struct.unpack_from("!H", record.data, 12)[0] < 0x0600:
+                    unsupported_l2 += 1
+                for field, expected in expected_fields(packet).items():
                     raw = actual[field]
                     if isinstance(expected, int):
                         if raw in ("True", "False"):
@@ -191,16 +196,21 @@ def compare(pcap, executable):
                         observed = Decimal(raw) if raw else None
                     else:
                         observed = raw.lower() if field == "dns.qry.name" else raw
+                    if field == "tcp.flags" and observed is not None:
+                        # The parser exposes the nine named flags, not reserved header bits.
+                        observed &= 0x1FF
                     checked[field] += 1
-                    if observed != expected and len(mismatches) < 100:
-                        mismatches.append(
-                            {
-                                "packet": record.index,
-                                "field": field,
-                                "expected": str(expected),
-                                "tshark": raw,
-                            }
-                        )
+                    if observed != expected:
+                        mismatch_count += 1
+                        if len(mismatches) < 100:
+                            mismatches.append(
+                                {
+                                    "packet": record.index,
+                                    "field": field,
+                                    "expected": str(expected),
+                                    "tshark": raw,
+                                }
+                            )
                 count += 1
             if next(rows, None) is not None:
                 raise ValueError("tshark emitted additional packet rows")
@@ -214,9 +224,13 @@ def compare(pcap, executable):
                 process.wait()
     return {
         "capture": str(pcap),
+        "reference_capture": str(reference_pcap or pcap),
         "packets_compared": count,
         "field_comparisons": dict(checked),
         "mismatches_first_100": mismatches,
+        "mismatch_count": mismatch_count,
+        "unsupported_802_3_frames_envelope_only": unsupported_l2,
+        "tcp_flags_comparison_mask": "0x01ff (nine supported flags; reserved bits excluded)",
         "passed": not mismatches,
     }
 
@@ -225,9 +239,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tshark", required=True, type=Path)
     parser.add_argument("--pcap", required=True, type=Path, nargs="+")
+    parser.add_argument("--reference-pcap", type=Path, nargs="+", help="paired original inputs")
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
-    results = [compare(path, args.tshark) for path in args.pcap]
+    references = args.reference_pcap or args.pcap
+    if len(references) != len(args.pcap):
+        parser.error("--reference-pcap must have one original for each --pcap")
+    results = [
+        compare(path, args.tshark, reference)
+        for path, reference in zip(args.pcap, references, strict=True)
+    ]
     with args.out.open("x", encoding="utf-8") as stream:
         json.dump(results, stream, indent=2)
         stream.write("\n")

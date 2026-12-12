@@ -4,11 +4,25 @@ The specification names these exact course-provided slices:
 
 | File | Source in specification | Status |
 |---|---|---|
-| DoS-SYN-stu.pcap | CIC IoT Dataset 2023 | Not supplied |
-| DNSspoofing-stu.pcap | CIC IoT Dataset 2023 | Not supplied |
-| ARPspoofing-stu.pcap | CIC IoT Dataset 2023 | Not supplied |
-| portScan-stu.pcap | CIC-IDS2017 Friday | Not supplied |
-| DoS-slowloris-stu.pcap | CIC-IDS2017 Wednesday, optional | Not supplied |
+| DoS-SYN-stu.pcap | CIC IoT Dataset 2023 | Supplied in DataSet/; PCAPNG |
+| DNSspoofing-stu.pcap | CIC IoT Dataset 2023 | Supplied in DataSet/; PCAPNG |
+| ARPspoofing-stu.pcap | CIC IoT Dataset 2023 | Supplied in DataSet/; PCAP with understated snaplen |
+| portScan-stu.pcap | CIC-IDS2017 Friday | Supplied in DataSet/; PCAPNG |
+| DoS-slowloris-stu.pcap | CIC-IDS2017 Wednesday, optional | Supplied in DataSet/; PCAP |
+| benign1.pcap, benign2.pcap | University-provided benign captures | Supplied in DataSet/; PCAPNG |
+
+Received and inspected on 2026-12-13. The original seven files are mandatory
+project inputs and remain unchanged. DataSet/ is ignored as a directory,
+including ancillary labels and metadata, and excluded from source packages.
+Run python -m tools.course_dataset --out outputs/course-run-1 from the project
+root. See reports/COURSE_DATASET.md for measured results and original hashes.
+
+File extensions do not reliably identify these inputs. The runner uses magic
+bytes and editcap -F nsecpcap for PCAPNG. The ARP file declares snaplen 1500 but
+contains records up to 49014 bytes. A normalized copy changes only the four-byte
+global snaplen field to the maximum captured size; every record byte, length
+and timestamp is preserved. The strict runtime parser continues to reject
+inconsistent original captures. No packet is discarded to satisfy the header.
 
 Public provenance pages:
 
@@ -21,7 +35,7 @@ transmitted by this repository's fixture utilities.
 
 ## Required real-capture workflow
 
-1. Place course captures in ignored datasets/. Hash each file with SHA-256 and
+1. Keep course captures in ignored DataSet/. Hash each file with SHA-256 and
    record size, timestamp range, snaplen and capture precision.
 2. Inspect each whole file independently in Wireshark/tshark. Identify a benign
    interval, attack start/end, visible source/target, probe types and victim
@@ -73,4 +87,4 @@ ARP conflict, SYN-style port scan, distributed-source SYN flood, and a two-stage
 DNS race. Every attack capture contains the same benign prefix. Parameters and
 reference intervals are predetermined. These tests establish software behavior
 on known inputs, not recall/precision on real networks. Synthetic truth is not
-manual Wireshark ground truth for the missing course files.
+manual Wireshark ground truth for the supplied course files.

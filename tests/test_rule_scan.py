@@ -1,4 +1,4 @@
-from tests.builders import CLIENT, SERVER, ethernet, ipv4, udp
+from tests.builders import CLIENT, SERVER, dns, ethernet, ipv4, udp
 from tests.rule_harness import RuleHarness, scan_packet
 
 
@@ -39,3 +39,27 @@ def test_udp_scan_icmp_correlates_original_probe():
             i + 0.1,
         )
     assert "SCAN-3" in h.ids()
+
+
+def test_dns_responses_to_ephemeral_ports_are_not_udp_scan_probes():
+    h = Harness(scan_ports=3)
+    for i in range(10):
+        h.feed(
+            ethernet(
+                ipv4(
+                    udp(dns(txid=i, response=True), sport=53, dport=40000 + i),
+                    proto=17,
+                    src=SERVER,
+                    dst=CLIENT,
+                )
+            ),
+            i / 10,
+        )
+    assert not h.alerts
+
+
+def test_source_port_53_alone_does_not_exempt_udp_probes():
+    h = Harness(scan_ports=3)
+    for i in range(3):
+        h.feed(ethernet(ipv4(udp(b"", sport=53, dport=100 + i), proto=17)), i)
+    assert "SCAN-UDP" in h.ids()

@@ -4,10 +4,12 @@ Streaming Python intrusion detection for Ethernet PCAP files. All seven protocol
 parsers use `struct`; bounded state and contextual rules detect ARP spoofing,
 vertical TCP/UDP scans, SYN floods and DNS spoofing.
 
-**Validation scope:** deterministic synthetic captures, independent tshark
-comparisons and Windows/Linux CI. Instructor PCAPs were not supplied, so academic
-dataset metrics and threshold calibration remain pending. Optional live capture
-and Slowloris are not implemented.
+**University dataset:** the seven supplied captures in ignored `DataSet/` are
+the required project inputs. The course runner preserves their originals,
+normalizes disguised PCAPNG files and records hashes and full analysis outputs.
+Independent incident labels and threshold calibration remain pending; missing
+labels produce null accuracy metrics. Optional live capture and Slowloris
+detection are not implemented.
 
 ## Installation and analysis
 
@@ -17,8 +19,9 @@ Python 3.11+. Offline runtime requires only the standard library.
 cd E:\PROJECTS\NETWORK
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[dev,report]"
-.\.venv\Scripts\python.exe nids.py --pcap datasets/ARPspoofing-stu.pcap --out outputs/arp-run-1
-.\.venv\Scripts\mini-nids.exe --pcap datasets/DoS-SYN-stu.pcap --out outputs/syn-run-1 --config config/default.json
+.\.venv\Scripts\python.exe -m tools.course_dataset --out outputs/course-run-1
+.\.venv\Scripts\python.exe nids.py --pcap outputs/course-run-1/normalized/arp.pcap --out outputs/arp-run-1
+.\.venv\Scripts\mini-nids.exe --pcap outputs/course-run-1/normalized/syn.pcap --out outputs/syn-run-1 --config config/default.json
 ```
 
 On Linux/macOS, create the venv with `python3` and use `.venv/bin/python`.
@@ -77,14 +80,25 @@ including raw TCP sequence numbers. CI also compares every attack fixture.
 
 ## Course evaluation, benchmark and package
 
-Put the exact instructor slices inside ignored datasets/. First inspect them
-independently in Wireshark/tshark and write reference intervals as described in
-[DATASETS.md](docs/DATASETS.md). Adapt config/course-manifest.example.json.
+Keep the exact instructor files in ignored DataSet/; config/course-manifest.json
+lists all seven. Install Wireshark's editcap separately (or pass --editcap PATH).
+The course runner detects format by magic bytes, converts five disguised PCAPNG
+inputs to nanosecond PCAP, and repairs an understated ARP snaplen in a copy.
+It analyzes every capture with all mandatory rules and repeats the scan capture
+at thresholds 10 and 40 alongside the default 20. Original SHA-256 hashes are
+verified again afterward. Full outputs stay in ignored outputs/.
+
+No reference interval is inferred from filenames or detector alerts. First
+inspect captures independently in Wireshark/tshark and write reference intervals
+as described in [DATASETS.md](docs/DATASETS.md). Add reference paths to a copy of
+the prepared manifest, or adapt config/course-manifest.example.json. An omitted
+reference means unknown ground truth; an explicit empty array means a labeled
+negative capture.
 
 ```powershell
-.\.venv\Scripts\python.exe -m tools.evaluate_suite --manifest config/course-manifest.example.json --out outputs/course-evaluation-1
-.\.venv\Scripts\python.exe -m mininids.evaluation --alerts outputs/arp-run-1/alerts.csv --reference datasets/arp.reference.json --out outputs/arp-metrics-1.json
-.\.venv\Scripts\python.exe -m tools.benchmark --pcap datasets/DoS-SYN-stu.pcap --out outputs/course-benchmark-1
+.\.venv\Scripts\python.exe -m tools.course_dataset --out outputs/course-run-2 --editcap .tools/wireshark/App/Wireshark/editcap.exe
+.\.venv\Scripts\python.exe -m mininids.evaluation --alerts outputs/arp-run-1/alerts.csv --reference DataSet/arp.reference.json --out outputs/arp-metrics-1.json
+.\.venv\Scripts\python.exe -m tools.benchmark --pcap DataSet/DoS-slowloris-stu.pcap --out outputs/course-benchmark-1
 .\.venv\Scripts\python.exe -m tools.benchmark --generate-packets 100000 --out outputs/benchmark-1
 .\.venv\Scripts\python.exe -m build
 ```
@@ -99,6 +113,7 @@ academic requirement.
 
 - [Requirements/traceability](REQUIREMENTS.md), [plan](PROJECT_PLAN.md), [architecture](ARCHITECTURE.md)
 - [Implementation status](IMPLEMENTATION_STATUS.md), [validation evidence](reports/VALIDATION.md)
+- [University capture findings](reports/COURSE_DATASET.md)
 - [Rules](docs/RULES.md), [datasets](docs/DATASETS.md), [limitations](docs/LIMITATIONS.md)
 - [Report source](docs/REPORT.md), reports/Mini-NIDS-Engineering-Report.pdf
 - [Git workflow](GIT_WORKFLOW.md)

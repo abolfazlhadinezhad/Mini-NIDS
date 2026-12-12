@@ -1,0 +1,12 @@
+{
+  "provenance": "University-provided student captures in ignored DataSet/; filenames describe scenarios, not independently labeled incident intervals",
+  "captures": [
+    {"name": "benign-1", "pcap": "../DataSet/benign1.pcap", "scenario": "benign"},
+    {"name": "benign-2", "pcap": "../DataSet/benign2.pcap", "scenario": "benign"},
+    {"name": "arp", "pcap": "../DataSet/ARPspoofing-stu.pcap", "scenario": "ARP Spoofing"},
+    {"name": "dns", "pcap": "../DataSet/DNSspoofing-stu.pcap", "scenario": "DNS Spoofing"},
+    {"name": "syn", "pcap": "../DataSet/DoS-SYN-stu.pcap", "scenario": "SYN Flood"},
+    {"name": "scan", "pcap": "../DataSet/portScan-stu.pcap", "scenario": "Port Scan"},
+    {"name": "slowloris", "pcap": "../DataSet/DoS-slowloris-stu.pcap", "scenario": "Slowloris (optional detector not implemented)"}
+  ]
+}

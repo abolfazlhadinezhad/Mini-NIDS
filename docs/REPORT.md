@@ -1,7 +1,7 @@
 # Mini-NIDS engineering and evaluation report
 
-Date: 2026-11-26. Version: 0.1.0. Scope: mandatory offline implementation,
-synthetic validation, independent dissection and outstanding academic evidence.
+Date: 2026-12-13. Version: 0.1.0. Scope: mandatory offline implementation,
+university capture analysis, synthetic validation and independent dissection.
 All 22 specification pages were read and visually reviewed, including tables,
 grading, report questions and submission requirements.
 
@@ -13,12 +13,14 @@ streaming CSV/JSONL output, incident evaluation and independent comparison.
 Protocol decoding uses struct. Scapy generates independent reference captures;
 it is not a runtime parser dependency.
 
-The four exact course captures were not supplied. This report therefore cannot
-claim measured course accuracy, independently identified real attack intervals,
-discovered real attackers, calibrated course baselines or performance on the
-largest course capture. Those academic evidence requirements remain unfinished.
-Synthetic fixtures do not replace them. Live monitoring and Slowloris are
-optional and unimplemented.
+The seven exact university captures are supplied in ignored DataSet/. All are
+processed by the mandatory pipeline; measured results, hashes, cross-file
+matrix, scan threshold counts and largest-file performance are retained in
+reports/COURSE_DATASET.md and the course appendix. Five disguised PCAPNG inputs
+require conversion; the ARP capture requires a lossless snaplen-header repair
+in a copy. Originals remain unchanged. Independent incident intervals were not
+supplied, so precision, recall and onset delay remain unknown. Live monitoring
+and a dedicated Slowloris detector are optional and unimplemented.
 
 ## 2. Parser and capture design
 
@@ -119,7 +121,7 @@ Independent Scapy fixtures include a shared benign prefix and four attacks.
 The manifest fixes reference intervals before running detection. Every detector
 runs on every fixture; scan sensitivity uses 10, 20 and 40 ports. These results
 establish expected software behavior on known inputs, not statistical
-generalization to the unavailable course files.
+generalization to the supplied course files.
 
 Streaming tshark comparison checks original timestamps, capture/wire lengths,
 Ethernet/VLAN, ARP, IPv4, TCP raw sequence/acknowledgment/flags/window/length,
@@ -135,7 +137,7 @@ minus the independently labeled start, with any declared margin kept explicit.
 
 The benchmark includes output I/O and tracemalloc overhead, reporting Python
 allocation peak and process peak RSS. Synthetic stress demonstrates engineering
-behavior; the largest real course capture still needs its own measured run.
+behavior; a separate run on the largest supplied file is in the course appendix.
 
 ## 6. Shared report questions from specification section 10
 
@@ -144,7 +146,10 @@ behavior; the largest real course capture still needs its own measured run.
 The synthetic timeline observes ARP replies at layer 2, UDP/53 query and matching
 DNS answer at layers 3/4/7, then TCP SYN/SYN-ACK/ACK followed by FIN in both
 directions. Logs retain all relevant fields. Equivalent real-data frame numbers
-and screenshots remain pending because the course captures are absent.
+and screenshots can now be inspected in the supplied benign captures. Course
+inspection found DNS responses to ephemeral ports incorrectly counted as UDP
+scan probes; decoded DNS responses are now excluded from scan fanout. Frame
+61031 of benign1.pcap is a response to dh.amcrestsecurity.com, not a probe.
 
 ### 6.2 Next-hop MAC, IP endpoints and NAT
 
@@ -245,11 +250,12 @@ It would require bounded sequence-aware TCP reconstruction, retransmission and
 out-of-order handling, and CRLF-CRLF framing. These optional features are not
 claimed as delivered.
 
-Complete academic evaluation by obtaining the exact four student captures,
-independently annotating their intervals/participants, measuring baselines,
-freezing/tuning thresholds, inspecting every false alert, filling the cross-file
-matrix, adding real screenshots and benchmarking the largest file. Tooling and
-formats are delivered; the missing evidence is explicitly pending.
+All seven student captures have been received and analyzed, with cross-file
+counts, parser comparison and the largest-file benchmark recorded. Complete
+accuracy evaluation by independently annotating intervals/participants, freezing
+thresholds before held-out evaluation, inspecting remaining cross-family alerts
+and adding analyst screenshots. A filename is a scenario hint, not a reference
+interval; null metrics explicitly retain this distinction.
 
 ## 11. References
 

@@ -4,6 +4,7 @@ import argparse
 import csv
 import json
 import xml.etree.ElementTree as ET
+from datetime import date
 from html import escape
 from pathlib import Path
 
@@ -25,7 +26,17 @@ from reportlab.platypus import (
 
 
 def build_report(
-    source, suite_path, comparison_path, benchmark_path, junit_path, timeseries_path, destination
+    source,
+    suite_path,
+    comparison_path,
+    benchmark_path,
+    junit_path,
+    timeseries_path,
+    destination,
+    course_summary=None,
+    course_comparison=None,
+    course_benchmark=None,
+    report_date=None,
 ):
     suite = json.loads(Path(suite_path).read_text())
     comparison = json.loads(Path(comparison_path).read_text())
@@ -211,16 +222,118 @@ def build_report(
             "as documented in README.md. Rebuild this PDF with tools.report using their "
             "JSON/CSV and JUnit outputs. reports/VALIDATION.md records commands and "
             "immutable source references; REQUIREMENTS.md maps each requirement to code "
-            "and tests. The missing instructor captures and their independently labeled "
-            "references are still required to finish academic evaluation."
+            "and tests. The instructor captures are supplied in DataSet/. Independent "
+            "incident labels and held-out threshold calibration are still required for "
+            "academic accuracy evaluation."
         )
     )
+
+    if course_summary:
+        course = json.loads(Path(course_summary).read_text(encoding="utf-8"))
+        story.extend(
+            [PageBreak(), Paragraph("Appendix D. University captures", styles["Heading1"])]
+        )
+        story.append(body(course["provenance"]))
+        rows = [["Capture", "Packets", "Duration (s)", "Rule alert counts"]]
+        for entry in course["captures"]:
+            stats = entry["stats"]
+            counts = stats["alerts_emitted"]
+            rows.append(
+                [
+                    entry["name"],
+                    f"{stats['packets']:,}",
+                    f"{stats['duration_seconds']:.3f}",
+                    ", ".join(f"{rule}: {count}" for rule, count in counts.items()) or "None",
+                ]
+            )
+        story.extend([table(rows, [65, 75, 75, 285]), Spacer(1, 12)])
+        for limitation in course["limitations"]:
+            story.append(body(limitation))
+        story.append(
+            body(
+                "Five inputs contain PCAPNG despite their .pcap extension; editcap creates "
+                "nanosecond PCAP copies. ARP declares snaplen 1500 but has captured frames "
+                "up to 49014 bytes; only the normalized copy's global snaplen is repaired. "
+                "Original SHA-256 hashes were verified unchanged after analysis. "
+                "Decoded DNS responses are excluded from UDP scan fanout after tshark "
+                "inspection of the benign capture's false alert (frame 61031). "
+                "Generic UDP probe detection and thresholds remain unchanged."
+            )
+        )
+        rows = [["Scan threshold", "Rule alert counts", "Accuracy metrics"]]
+        for trial in course["scan_threshold_sensitivity"]:
+            rows.append(
+                [
+                    trial["scan_ports"],
+                    ", ".join(f"{r}: {n}" for r, n in trial["alerts_emitted"].items()),
+                    "Unlabeled",
+                ]
+            )
+        story.extend([table(rows, [90, 300, 110]), Spacer(1, 12)])
+        if course_comparison:
+            compared = json.loads(Path(course_comparison).read_text(encoding="utf-8"))
+            story.append(
+                body(
+                    "Independent comparison against original university files: "
+                    f"{sum(r['packets_compared'] for r in compared):,} packets; "
+                    f"{sum(sum(r['field_comparisons'].values()) for r in compared):,} fields; "
+                    f"{sum(r['mismatch_count'] for r in compared):,} mismatches. "
+                    "Unsupported length-based 802.3/LLC frames are compared at the capture "
+                    "envelope only; inner protocol fields are not claimed validated."
+                )
+            )
+        if course_benchmark:
+            measured = json.loads(Path(course_benchmark).read_text(encoding="utf-8"))
+            story.append(
+                body(
+                    f"Largest supplied file by bytes: DoS-slowloris-stu.pcap "
+                    f"({measured['capture_bytes']:,} bytes, {measured['packets']:,} packets). "
+                    "Full analysis took "
+                    f"{measured['seconds_with_tracemalloc_and_output_io']:.3f} s "
+                    f"at {measured['packets_per_second']:,.1f} packets/s, with tracemalloc "
+                    "and output I/O included. Peak Python allocations: "
+                    f"{measured['peak_python_allocated_bytes'] / 1048576:.2f} MiB; "
+                    f"process peak RSS: {measured['peak_process_rss_bytes'] / 1048576:.2f} MiB. "
+                    "This measures the mandatory pipeline, not Slowloris detection."
+                )
+            )
+        rate_path = Path(course_summary).parent / "analysis/syn/timeseries.csv"
+        if rate_path.is_file():
+            with rate_path.open(newline="", encoding="utf-8") as stream:
+                rates = list(csv.DictReader(stream))
+            first = int(rates[0]["epoch_second"])
+            chart = Drawing(500, 250)
+            real_plot = LinePlot()
+            real_plot.x, real_plot.y, real_plot.width, real_plot.height = 55, 45, 420, 180
+            real_plot.data = [
+                [(int(row["epoch_second"]) - first, int(row["syn_packets"])) for row in rates]
+            ]
+            real_plot.lines[0].strokeColor = colors.HexColor("#236b9f")
+            real_plot.xValueAxis.valueMin = real_plot.yValueAxis.valueMin = 0
+            real_plot.xValueAxis.labels.fontSize = real_plot.yValueAxis.labels.fontSize = 9
+            chart.add(real_plot)
+            chart.add(String(160, 8, "Seconds since university SYN capture start", fontSize=10))
+            chart.add(String(3, 235, "SYN packets/s", fontSize=10))
+            story.append(
+                KeepTogether(
+                    [
+                        chart,
+                        body(
+                            "Observed university SYN capture, including SYN-ACK packets in "
+                            "the SYN-bit count. This capture-time rate plot is not an "
+                            "independently labeled attack interval or detection-delay metric."
+                        ),
+                    ]
+                )
+            )
 
     def decorate(canvas, document):
         canvas.saveState()
         canvas.setFont("Helvetica", 8)
         canvas.setFillColor(colors.HexColor("#617180"))
-        canvas.drawString(45, A4[1] - 28, "Mini-NIDS | Engineering report | 2026-11-26")
+        canvas.drawString(
+            45, A4[1] - 28, f"Mini-NIDS | Engineering report | {report_date or date.today()}"
+        )
         canvas.drawRightString(A4[0] - 45, 25, str(document.page))
         canvas.restoreState()
 
@@ -245,6 +358,9 @@ def main():
     parser.add_argument("--source", type=Path, default=Path("docs/REPORT.md"))
     for name in ("suite", "comparison", "benchmark", "junit", "timeseries", "out"):
         parser.add_argument("--" + name, required=True, type=Path)
+    for name in ("course-summary", "course-comparison", "course-benchmark"):
+        parser.add_argument("--" + name, type=Path)
+    parser.add_argument("--date", type=date.fromisoformat, help="report date in local timezone")
     args = parser.parse_args()
     build_report(
         args.source,
@@ -254,6 +370,10 @@ def main():
         args.junit,
         args.timeseries,
         args.out,
+        args.course_summary,
+        args.course_comparison,
+        args.course_benchmark,
+        args.date,
     )
     print(f"Created {args.out}")
 

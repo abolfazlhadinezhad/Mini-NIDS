@@ -1,0 +1,2314 @@
+{
+  "date_utc": "2026-12-12T20:54:56.903620+00:00",
+  "provenance": "University-provided student captures in ignored DataSet/; filenames describe scenarios, not independently labeled incident intervals",
+  "captures": [
+    {
+      "name": "benign-1",
+      "source_file": "benign1.pcap",
+      "source_format": "pcapng",
+      "source_bytes": 28536224,
+      "source_sha256": "b1823f9cea4237f8b80c4888b1e930430d78ca96177b6c90e4879693b63bcb4e",
+      "analysis_sha256": "1608b1a4e04578733759068ae96a1255d418a6948d949d65e2877f50ec92859a",
+      "converted": true,
+      "snaplen_repair": null,
+      "packets": 109689,
+      "minimum_timestamp_ns": 1665162900350417000,
+      "maximum_timestamp_ns": 1665164699983069000,
+      "snaplen": 262144,
+      "linktype": 1,
+      "timestamp_precision": "nanoseconds",
+      "scenario": "benign",
+      "source_unchanged": true,
+      "stats": {
+        "alerts_emitted": {},
+        "backward_timestamp_packets": 0,
+        "captured_bytes": 24858874,
+        "dns_queries": 6304,
+        "dns_responses": 6404,
+        "duration_seconds": 1799.632652,
+        "first_timestamp_ns": 1665162900350417000,
+        "ipv4_fragments": 0,
+        "last_timestamp_ns": 1665164699983069000,
+        "linktype": 1,
+        "malformed_packets": 0,
+        "maximum_timestamp_ns": 1665164699983069000,
+        "maximum_wire_size": 30474,
+        "mean_wire_size": 226.63050989616096,
+        "minimum_timestamp_ns": 1665162900350417000,
+        "minimum_wire_size": 60,
+        "packet_size_histogram": {
+          "0-64": 18957,
+          "129-512": 26038,
+          "513-1518": 6078,
+          "65-128": 57076,
+          ">1518": 1540
+        },
+        "packets": 109689,
+        "packets_per_processing_second": 27178.29894756374,
+        "peak_packets_per_watermark_second": 521,
+        "processing_seconds": 4.035903799999687,
+        "protocol_hierarchy_counts": {
+          "arp": 4822,
+          "dns": 12708,
+          "ethernet": 109689,
+          "icmp": 3516,
+          "ip": 102817,
+          "tcp": 65163,
+          "udp": 34100
+        },
+        "rule_matches": {},
+        "scan_item_capacity_evictions": 0,
+        "snaplen": 262144,
+        "state_tables": {
+          "alert_aggregation": {
+            "capacity": 1024,
+            "peak_entries": 0,
+            "removals": {}
+          },
+          "arp_conflicts": {
+            "capacity": 1024,
+            "peak_entries": 0,
+            "removals": {}
+          },
+          "arp_mappings": {
+            "capacity": 4096,
+            "peak_entries": 46,
+            "removals": {
+              "end_of_capture": 42,
+              "expired": 103
+            }
+          },
+          "arp_requests": {
+            "capacity": 4096,
+            "peak_entries": 22,
+            "removals": {
+              "end_of_capture": 7,
+              "expired": 2023
+            }
+          },
+          "dns_transactions": {
+            "capacity": 10000,
+            "peak_entries": 63,
+            "removals": {
+              "end_of_capture": 34,
+              "expired": 4816,
+              "new_query": 1452
+            }
+          },
+          "flows": {
+            "capacity": 20000,
+            "peak_entries": 473,
+            "removals": {
+              "end_of_capture": 401,
+              "expired": 9333
+            }
+          },
+          "resolver_macs": {
+            "capacity": 4096,
+            "peak_entries": 5,
+            "removals": {
+              "end_of_capture": 5,
+              "expired": 9
+            }
+          },
+          "scan_windows": {
+            "capacity": 1024,
+            "peak_entries": 90,
+            "removals": {
+              "end_of_capture": 44,
+              "expired": 7600
+            }
+          },
+          "syn_windows": {
+            "capacity": 1024,
+            "peak_entries": 15,
+            "removals": {
+              "end_of_capture": 5,
+              "expired": 658
+            }
+          }
+        },
+        "tcp_flags": {
+          "ACK": 61857,
+          "CWR": 0,
+          "ECE": 0,
+          "FIN": 5260,
+          "NS": 0,
+          "PSH": 20074,
+          "RST": 324,
+          "SYN": 5740,
+          "URG": 0
+        },
+        "top_destinations": {
+          "key_limit": 4096,
+          "top": [
+            [
+              "192.168.137.41",
+              14649
+            ],
+            [
+              "157.249.81.141",
+              11461
+            ],
+            [
+              "192.168.137.1",
+              7254
+            ],
+            [
+              "255.255.255.255",
+              6992
+            ],
+            [
+              "192.168.137.175",
+              4922
+            ],
+            [
+              "192.168.137.172",
+              4420
+            ],
+            [
+              "192.168.137.58",
+              4364
+            ],
+            [
+              "192.168.137.249",
+              2675
+            ],
+            [
+              "192.168.137.61",
+              2522
+            ],
+            [
+              "35.185.101.66",
+              2295
+            ],
+            [
+              "192.168.137.46",
+              2261
+            ],
+            [
+              "8.8.8.8",
+              1946
+            ],
+            [
+              "8.8.4.4",
+              1747
+            ],
+            [
+              "99.81.244.93",
+              1582
+            ],
+            [
+              "34.158.253.218",
+              1509
+            ],
+            [
+              "54.73.113.41",
+              1509
+            ],
+            [
+              "192.168.137.83",
+              1339
+            ],
+            [
+              "192.168.137.133",
+              1226
+            ],
+            [
+              "52.210.196.179",
+              1056
+            ],
+            [
+              "192.168.137.227",
+              1017
+            ]
+          ],
+          "untracked_observations": 0
+        },
+        "top_sources": {
+          "key_limit": 4096,
+          "top": [
+            [
+              "192.168.137.41",
+              14864
+            ],
+            [
+              "157.249.81.141",
+              11387
+            ],
+            [
+              "192.168.137.1",
+              5996
+            ],
+            [
+              "192.168.137.175",
+              5367
+            ],
+            [
+              "192.168.137.249",
+              5152
+            ],
+            [
+              "192.168.137.172",
+              5030
+            ],
+            [
+              "192.168.137.58",
+              4024
+            ],
+            [
+              "192.168.137.46",
+              2295
+            ],
+            [
+              "35.185.101.66",
+              2261
+            ],
+            [
+              "192.168.137.61",
+              2240
+            ],
+            [
+              "192.168.137.83",
+              1774
+            ],
+            [
+              "192.168.137.227",
+              1729
+            ],
+            [
+              "192.168.137.154",
+              1484
+            ],
+            [
+              "54.73.113.41",
+              1472
+            ],
+            [
+              "192.168.137.133",
+              1471
+            ],
+            [
+              "99.81.244.93",
+              1396
+            ],
+            [
+              "192.168.137.47",
+              1253
+            ],
+            [
+              "8.8.8.8",
+              1140
+            ],
+            [
+              "192.168.137.250",
+              1018
+            ],
+            [
+              "52.210.196.179",
+              1018
+            ]
+          ],
+          "untracked_observations": 0
+        },
+        "truncated_packets": 0,
+        "unsupported_packets": 2088,
+        "wire_bytes": 24858874
+      }
+    },
+    {
+      "name": "benign-2",
+      "source_file": "benign2.pcap",
+      "source_format": "pcapng",
+      "source_bytes": 24082200,
+      "source_sha256": "4cca4fc889e199cbde4752964e9b8516d21d29a2ac10e2c9c0e9d842497ed922",
+      "analysis_sha256": "a7e651ce6077fc513d5f1998be239dd7fcd6c30fc6971d2c7b5865513eaf884b",
+      "converted": true,
+      "snaplen_repair": null,
+      "packets": 103417,
+      "minimum_timestamp_ns": 1665164701027361000,
+      "maximum_timestamp_ns": 1665166499964246000,
+      "snaplen": 262144,
+      "linktype": 1,
+      "timestamp_precision": "nanoseconds",
+      "scenario": "benign",
+      "source_unchanged": true,
+      "stats": {
+        "alerts_emitted": {},
+        "backward_timestamp_packets": 0,
+        "captured_bytes": 20615480,
+        "dns_queries": 6648,
+        "dns_responses": 6664,
+        "duration_seconds": 1798.936885,
+        "first_timestamp_ns": 1665164701027361000,
+        "ipv4_fragments": 0,
+        "last_timestamp_ns": 1665166499964246000,
+        "linktype": 1,
+        "malformed_packets": 0,
+        "maximum_timestamp_ns": 1665166499964246000,
+        "maximum_wire_size": 10202,
+        "mean_wire_size": 199.34324143999535,
+        "minimum_timestamp_ns": 1665164701027361000,
+        "minimum_wire_size": 60,
+        "packet_size_histogram": {
+          "0-64": 18422,
+          "129-512": 25492,
+          "513-1518": 2569,
+          "65-128": 54795,
+          ">1518": 2139
+        },
+        "packets": 103417,
+        "packets_per_processing_second": 26410.375926931174,
+        "peak_packets_per_watermark_second": 2422,
+        "processing_seconds": 3.915771599999971,
+        "protocol_hierarchy_counts": {
+          "arp": 4656,
+          "dns": 13312,
+          "ethernet": 103417,
+          "icmp": 3800,
+          "ip": 96716,
+          "tcp": 57911,
+          "udp": 34970
+        },
+        "rule_matches": {},
+        "scan_item_capacity_evictions": 0,
+        "snaplen": 262144,
+        "state_tables": {
+          "alert_aggregation": {
+            "capacity": 1024,
+            "peak_entries": 0,
+            "removals": {}
+          },
+          "arp_conflicts": {
+            "capacity": 1024,
+            "peak_entries": 0,
+            "removals": {}
+          },
+          "arp_mappings": {
+            "capacity": 4096,
+            "peak_entries": 45,
+            "removals": {
+              "end_of_capture": 44,
+              "expired": 102
+            }
+          },
+          "arp_requests": {
+            "capacity": 4096,
+            "peak_entries": 23,
+            "removals": {
+              "end_of_capture": 10,
+              "expired": 2001
+            }
+          },
+          "dns_transactions": {
+            "capacity": 10000,
+            "peak_entries": 52,
+            "removals": {
+              "end_of_capture": 31,
+              "expired": 4943,
+              "new_query": 1674
+            }
+          },
+          "flows": {
+            "capacity": 20000,
+            "peak_entries": 486,
+            "removals": {
+              "end_of_capture": 430,
+              "expired": 9379
+            }
+          },
+          "resolver_macs": {
+            "capacity": 4096,
+            "peak_entries": 5,
+            "removals": {
+              "end_of_capture": 3,
+              "expired": 9
+            }
+          },
+          "scan_windows": {
+            "capacity": 1024,
+            "peak_entries": 93,
+            "removals": {
+              "end_of_capture": 60,
+              "expired": 7488
+            }
+          },
+          "syn_windows": {
+            "capacity": 1024,
+            "peak_entries": 12,
+            "removals": {
+              "end_of_capture": 11,
+              "expired": 643
+            }
+          }
+        },
+        "tcp_flags": {
+          "ACK": 54646,
+          "CWR": 0,
+          "ECE": 0,
+          "FIN": 5222,
+          "NS": 0,
+          "PSH": 20124,
+          "RST": 306,
+          "SYN": 5707,
+          "URG": 0
+        },
+        "top_destinations": {
+          "key_limit": 4096,
+          "top": [
+            [
+              "192.168.137.41",
+              14688
+            ],
+            [
+              "157.249.81.141",
+              11445
+            ],
+            [
+              "192.168.137.1",
+              7449
+            ],
+            [
+              "192.168.137.172",
+              7123
+            ],
+            [
+              "255.255.255.255",
+              6963
+            ],
+            [
+              "192.168.137.58",
+              4514
+            ],
+            [
+              "192.168.137.249",
+              2959
+            ],
+            [
+              "13.225.189.191",
+              2901
+            ],
+            [
+              "192.168.137.61",
+              2473
+            ],
+            [
+              "8.8.4.4",
+              2190
+            ],
+            [
+              "8.8.8.8",
+              1967
+            ],
+            [
+              "34.158.253.218",
+              1510
+            ],
+            [
+              "192.168.137.83",
+              1385
+            ],
+            [
+              "35.185.101.66",
+              1251
+            ],
+            [
+              "192.168.137.46",
+              1251
+            ],
+            [
+              "192.168.137.133",
+              1044
+            ],
+            [
+              "192.168.137.227",
+              914
+            ],
+            [
+              "224.0.0.251",
+              827
+            ],
+            [
+              "192.168.137.186",
+              825
+            ],
+            [
+              "192.168.137.47",
+              768
+            ]
+          ],
+          "untracked_observations": 0
+        },
+        "top_sources": {
+          "key_limit": 4096,
+          "top": [
+            [
+              "192.168.137.41",
+              14876
+            ],
+            [
+              "157.249.81.141",
+              11394
+            ],
+            [
+              "192.168.137.172",
+              8738
+            ],
+            [
+              "192.168.137.1",
+              6007
+            ],
+            [
+              "192.168.137.249",
+              5738
+            ],
+            [
+              "192.168.137.58",
+              4043
+            ],
+            [
+              "192.168.137.61",
+              2224
+            ],
+            [
+              "13.225.189.191",
+              2130
+            ],
+            [
+              "192.168.137.83",
+              1740
+            ],
+            [
+              "192.168.137.154",
+              1591
+            ],
+            [
+              "192.168.137.227",
+              1560
+            ],
+            [
+              "192.168.137.133",
+              1303
+            ],
+            [
+              "8.8.4.4",
+              1283
+            ],
+            [
+              "192.168.137.47",
+              1270
+            ],
+            [
+              "192.168.137.46",
+              1251
+            ],
+            [
+              "35.185.101.66",
+              1251
+            ],
+            [
+              "8.8.8.8",
+              1062
+            ],
+            [
+              "34.158.253.218",
+              919
+            ],
+            [
+              "192.168.137.186",
+              919
+            ],
+            [
+              "192.168.137.128",
+              918
+            ]
+          ],
+          "untracked_observations": 0
+        },
+        "truncated_packets": 0,
+        "unsupported_packets": 2080,
+        "wire_bytes": 20615480
+      }
+    },
+    {
+      "name": "arp",
+      "source_file": "ARPspoofing-stu.pcap",
+      "source_format": "pcap",
+      "source_bytes": 193214898,
+      "source_sha256": "029bf08d537611abb70f83a957726ca9484777c6524d81d8da23531f7acd4208",
+      "analysis_sha256": "e9456ba9526f691b1f65de4a7804d9cdb445f9b9a78bae3ce91f06f29548efd0",
+      "converted": false,
+      "snaplen_repair": {
+        "original_snaplen": 1500,
+        "corrected_snaplen": 49014
+      },
+      "packets": 192845,
+      "minimum_timestamp_ns": 1666098000394778000,
+      "maximum_timestamp_ns": 1666098960556981000,
+      "snaplen": 49014,
+      "linktype": 1,
+      "timestamp_precision": "microseconds",
+      "scenario": "ARP Spoofing",
+      "source_unchanged": true,
+      "stats": {
+        "alerts_emitted": {
+          "ARP-1": 1
+        },
+        "backward_timestamp_packets": 0,
+        "captured_bytes": 190129354,
+        "dns_queries": 1495,
+        "dns_responses": 1522,
+        "duration_seconds": 960.162203,
+        "first_timestamp_ns": 1666098000394778000,
+        "ipv4_fragments": 0,
+        "last_timestamp_ns": 1666098960556981000,
+        "linktype": 1,
+        "malformed_packets": 38,
+        "maximum_timestamp_ns": 1666098960556981000,
+        "maximum_wire_size": 49014,
+        "mean_wire_size": 985.9179859472633,
+        "minimum_timestamp_ns": 1666098000394778000,
+        "minimum_wire_size": 42,
+        "packet_size_histogram": {
+          "0-64": 9293,
+          "129-512": 13662,
+          "513-1518": 52449,
+          "65-128": 87119,
+          ">1518": 30322
+        },
+        "packets": 192845,
+        "packets_per_processing_second": 38663.49280314271,
+        "peak_packets_per_watermark_second": 1996,
+        "processing_seconds": 4.987780099999782,
+        "protocol_hierarchy_counts": {
+          "arp": 2147,
+          "dns": 3017,
+          "ethernet": 192845,
+          "icmp": 1154,
+          "ip": 190056,
+          "tcp": 176291,
+          "udp": 12563
+        },
+        "rule_matches": {
+          "ARP-1": 3
+        },
+        "scan_item_capacity_evictions": 0,
+        "snaplen": 49014,
+        "state_tables": {
+          "alert_aggregation": {
+            "capacity": 1024,
+            "peak_entries": 1,
+            "removals": {
+              "expired": 1
+            }
+          },
+          "arp_conflicts": {
+            "capacity": 1024,
+            "peak_entries": 1,
+            "removals": {
+              "end_of_capture": 1,
+              "expired": 50
+            }
+          },
+          "arp_mappings": {
+            "capacity": 4096,
+            "peak_entries": 52,
+            "removals": {
+              "end_of_capture": 50,
+              "expired": 52
+            }
+          },
+          "arp_requests": {
+            "capacity": 4096,
+            "peak_entries": 36,
+            "removals": {
+              "end_of_capture": 11,
+              "expired": 916
+            }
+          },
+          "dns_transactions": {
+            "capacity": 10000,
+            "peak_entries": 55,
+            "removals": {
+              "end_of_capture": 19,
+              "expired": 1463,
+              "new_query": 10
+            }
+          },
+          "flows": {
+            "capacity": 20000,
+            "peak_entries": 580,
+            "removals": {
+              "end_of_capture": 448,
+              "expired": 2643
+            }
+          },
+          "resolver_macs": {
+            "capacity": 4096,
+            "peak_entries": 4,
+            "removals": {
+              "end_of_capture": 4,
+              "expired": 4
+            }
+          },
+          "scan_windows": {
+            "capacity": 1024,
+            "peak_entries": 111,
+            "removals": {
+              "end_of_capture": 66,
+              "expired": 2928
+            }
+          },
+          "syn_windows": {
+            "capacity": 1024,
+            "peak_entries": 27,
+            "removals": {
+              "end_of_capture": 12,
+              "expired": 446
+            }
+          }
+        },
+        "tcp_flags": {
+          "ACK": 175437,
+          "CWR": 3,
+          "ECE": 0,
+          "FIN": 846,
+          "NS": 0,
+          "PSH": 20608,
+          "RST": 251,
+          "SYN": 1082,
+          "URG": 0
+        },
+        "top_destinations": {
+          "key_limit": 4096,
+          "top": [
+            [
+              "192.168.137.150",
+              51078
+            ],
+            [
+              "142.250.31.128",
+              37961
+            ],
+            [
+              "172.253.122.128",
+              13157
+            ],
+            [
+              "192.168.137.51",
+              11471
+            ],
+            [
+              "35.186.43.132",
+              7400
+            ],
+            [
+              "192.168.137.149",
+              6136
+            ],
+            [
+              "52.210.191.255",
+              4295
+            ],
+            [
+              "142.251.111.128",
+              3955
+            ],
+            [
+              "51.145.143.28",
+              3834
+            ],
+            [
+              "13.225.189.112",
+              3283
+            ],
+            [
+              "192.168.137.48",
+              3123
+            ],
+            [
+              "192.168.137.75",
+              3107
+            ],
+            [
+              "192.168.137.175",
+              2897
+            ],
+            [
+              "192.168.137.1",
+              2671
+            ],
+            [
+              "255.255.255.255",
+              2294
+            ],
+            [
+              "52.215.17.70",
+              2263
+            ],
+            [
+              "192.168.137.174",
+              1822
+            ],
+            [
+              "52.208.131.152",
+              1761
+            ],
+            [
+              "34.102.148.157",
+              1634
+            ],
+            [
+              "192.168.137.210",
+              1338
+            ]
+          ],
+          "untracked_observations": 0
+        },
+        "top_sources": {
+          "key_limit": 4096,
+          "top": [
+            [
+              "192.168.137.150",
+              58203
+            ],
+            [
+              "142.250.31.128",
+              30619
+            ],
+            [
+              "192.168.137.51",
+              12215
+            ],
+            [
+              "172.253.122.128",
+              10897
+            ],
+            [
+              "192.168.137.149",
+              7401
+            ],
+            [
+              "35.186.43.132",
+              6135
+            ],
+            [
+              "34.102.148.157",
+              4229
+            ],
+            [
+              "52.210.191.255",
+              4065
+            ],
+            [
+              "192.168.137.75",
+              4013
+            ],
+            [
+              "192.168.137.48",
+              3907
+            ],
+            [
+              "142.251.111.128",
+              3500
+            ],
+            [
+              "51.145.143.28",
+              3079
+            ],
+            [
+              "192.168.137.175",
+              2636
+            ],
+            [
+              "13.225.189.112",
+              2598
+            ],
+            [
+              "52.215.17.70",
+              2032
+            ],
+            [
+              "192.168.137.1",
+              1732
+            ],
+            [
+              "192.168.137.23",
+              1631
+            ],
+            [
+              "52.208.131.152",
+              1542
+            ],
+            [
+              "192.168.137.174",
+              1320
+            ],
+            [
+              "192.168.137.206",
+              1302
+            ]
+          ],
+          "untracked_observations": 0
+        },
+        "truncated_packets": 0,
+        "unsupported_packets": 652,
+        "wire_bytes": 190129354
+      }
+    },
+    {
+      "name": "dns",
+      "source_file": "DNSspoofing-stu.pcap",
+      "source_format": "pcapng",
+      "source_bytes": 237174604,
+      "source_sha256": "879f6ca0dcf1b27efd403c1e9de4a06d1b3c80fecdec4431555729aac98f6f0d",
+      "analysis_sha256": "f3b0417b4127063d1db4de25b95cd3549ad0dab282215a150be866f4c4b1aabd",
+      "converted": true,
+      "snaplen_repair": null,
+      "packets": 593288,
+      "minimum_timestamp_ns": 1668612300771597000,
+      "maximum_timestamp_ns": 1668616920924184000,
+      "snaplen": 262144,
+      "linktype": 1,
+      "timestamp_precision": "nanoseconds",
+      "scenario": "DNS Spoofing",
+      "source_unchanged": true,
+      "stats": {
+        "alerts_emitted": {
+          "ARP-1": 6,
+          "DNS-2": 524,
+          "DNS-3": 154,
+          "SCAN-UDP": 26
+        },
+        "backward_timestamp_packets": 0,
+        "captured_bytes": 217185260,
+        "dns_queries": 2676,
+        "dns_responses": 2737,
+        "duration_seconds": 4620.152587,
+        "first_timestamp_ns": 1668612300771597000,
+        "ipv4_fragments": 0,
+        "last_timestamp_ns": 1668616920924184000,
+        "linktype": 1,
+        "malformed_packets": 171,
+        "maximum_timestamp_ns": 1668616920924184000,
+        "maximum_wire_size": 27578,
+        "mean_wire_size": 366.0705424684133,
+        "minimum_timestamp_ns": 1668612300771597000,
+        "minimum_wire_size": 42,
+        "packet_size_histogram": {
+          "0-64": 139750,
+          "129-512": 97952,
+          "513-1518": 139062,
+          "65-128": 206640,
+          ">1518": 9884
+        },
+        "packets": 593288,
+        "packets_per_processing_second": 32735.39153743661,
+        "peak_packets_per_watermark_second": 3133,
+        "processing_seconds": 18.123748400000295,
+        "protocol_hierarchy_counts": {
+          "arp": 8487,
+          "dns": 5413,
+          "ethernet": 593288,
+          "icmp": 2640,
+          "ip": 581337,
+          "tcp": 116993,
+          "udp": 461454
+        },
+        "rule_matches": {
+          "ARP-1": 16,
+          "DNS-2": 643,
+          "DNS-3": 406,
+          "SCAN-UDP": 84689
+        },
+        "scan_item_capacity_evictions": 58504,
+        "snaplen": 262144,
+        "state_tables": {
+          "alert_aggregation": {
+            "capacity": 1024,
+            "peak_entries": 32,
+            "removals": {
+              "end_of_capture": 4,
+              "expired": 706
+            }
+          },
+          "arp_conflicts": {
+            "capacity": 1024,
+            "peak_entries": 1,
+            "removals": {
+              "end_of_capture": 1,
+              "expired": 155
+            }
+          },
+          "arp_mappings": {
+            "capacity": 4096,
+            "peak_entries": 63,
+            "removals": {
+              "end_of_capture": 49,
+              "expired": 365
+            }
+          },
+          "arp_requests": {
+            "capacity": 4096,
+            "peak_entries": 264,
+            "removals": {
+              "end_of_capture": 9,
+              "expired": 3768
+            }
+          },
+          "dns_transactions": {
+            "capacity": 10000,
+            "peak_entries": 58,
+            "removals": {
+              "end_of_capture": 4,
+              "expired": 2624,
+              "new_query": 17
+            }
+          },
+          "flows": {
+            "capacity": 20000,
+            "peak_entries": 20000,
+            "removals": {
+              "capacity": 5180,
+              "end_of_capture": 247,
+              "expired": 30421
+            }
+          },
+          "resolver_macs": {
+            "capacity": 4096,
+            "peak_entries": 5,
+            "removals": {
+              "end_of_capture": 4,
+              "expired": 24
+            }
+          },
+          "scan_windows": {
+            "capacity": 1024,
+            "peak_entries": 124,
+            "removals": {
+              "end_of_capture": 58,
+              "expired": 12254
+            }
+          },
+          "syn_windows": {
+            "capacity": 1024,
+            "peak_entries": 30,
+            "removals": {
+              "end_of_capture": 5,
+              "expired": 1279
+            }
+          }
+        },
+        "tcp_flags": {
+          "ACK": 113670,
+          "CWR": 103,
+          "ECE": 161,
+          "FIN": 2615,
+          "NS": 0,
+          "PSH": 38157,
+          "RST": 1247,
+          "SYN": 3782,
+          "URG": 0
+        },
+        "top_destinations": {
+          "key_limit": 4096,
+          "top": [
+            [
+              "205.174.165.69",
+              126222
+            ],
+            [
+              "192.168.137.42",
+              120164
+            ],
+            [
+              "49.51.203.28",
+              51417
+            ],
+            [
+              "192.99.160.133",
+              36151
+            ],
+            [
+              "49.51.153.88",
+              33843
+            ],
+            [
+              "107.150.104.160",
+              18832
+            ],
+            [
+              "192.168.137.28",
+              15599
+            ],
+            [
+              "192.168.137.158",
+              12840
+            ],
+            [
+              "192.168.137.92",
+              12523
+            ],
+            [
+              "192.168.137.49",
+              11155
+            ],
+            [
+              "255.255.255.255",
+              10689
+            ],
+            [
+              "192.168.137.55",
+              5970
+            ],
+            [
+              "192.168.137.18",
+              5915
+            ],
+            [
+              "44.236.146.131",
+              5282
+            ],
+            [
+              "192.168.137.102",
+              4659
+            ],
+            [
+              "192.168.137.1",
+              4644
+            ],
+            [
+              "107.150.100.2",
+              4629
+            ],
+            [
+              "47.88.111.5",
+              4623
+            ],
+            [
+              "8.209.104.180",
+              4375
+            ],
+            [
+              "173.255.124.25",
+              3951
+            ]
+          ],
+          "untracked_observations": 0
+        },
+        "top_sources": {
+          "key_limit": 4096,
+          "top": [
+            [
+              "192.168.137.42",
+              163084
+            ],
+            [
+              "192.168.137.49",
+              54801
+            ],
+            [
+              "192.168.137.28",
+              45261
+            ],
+            [
+              "49.51.203.28",
+              42497
+            ],
+            [
+              "192.99.160.133",
+              34771
+            ],
+            [
+              "49.51.153.88",
+              33260
+            ],
+            [
+              "192.168.137.158",
+              24853
+            ],
+            [
+              "192.168.137.92",
+              24212
+            ],
+            [
+              "107.150.104.160",
+              18311
+            ],
+            [
+              "192.168.137.18",
+              6284
+            ],
+            [
+              "192.168.137.102",
+              5568
+            ],
+            [
+              "192.168.137.55",
+              5507
+            ],
+            [
+              "44.236.146.131",
+              5284
+            ],
+            [
+              "192.168.137.150",
+              4612
+            ],
+            [
+              "8.209.104.180",
+              4379
+            ],
+            [
+              "107.150.100.2",
+              4378
+            ],
+            [
+              "192.168.137.2",
+              3951
+            ],
+            [
+              "173.255.124.25",
+              3928
+            ],
+            [
+              "47.88.111.5",
+              3787
+            ],
+            [
+              "192.168.137.1",
+              3369
+            ]
+          ],
+          "untracked_observations": 0
+        },
+        "truncated_packets": 0,
+        "unsupported_packets": 3543,
+        "wire_bytes": 217185260
+      }
+    },
+    {
+      "name": "syn",
+      "source_file": "DoS-SYN-stu.pcap",
+      "source_format": "pcapng",
+      "source_bytes": 160853020,
+      "source_sha256": "956601e20a9b0345e78786f60636397cc11264c374bcea7bcb631a4c1d0fdf43",
+      "analysis_sha256": "10284f9de84d7ab7baf643c7afbbd45c9f36c810a6020f02030350ca310ee432",
+      "converted": true,
+      "snaplen_repair": null,
+      "packets": 1545418,
+      "minimum_timestamp_ns": 1665162900350417000,
+      "maximum_timestamp_ns": 1665163616655338000,
+      "snaplen": 262144,
+      "linktype": 1,
+      "timestamp_precision": "nanoseconds",
+      "scenario": "SYN Flood",
+      "source_unchanged": true,
+      "stats": {
+        "alerts_emitted": {
+          "SYN-1": 12
+        },
+        "backward_timestamp_packets": 1,
+        "captured_bytes": 111304813,
+        "dns_queries": 2515,
+        "dns_responses": 2536,
+        "duration_seconds": 716.304921,
+        "first_timestamp_ns": 1665162900350417000,
+        "ipv4_fragments": 0,
+        "last_timestamp_ns": 1665163616655338000,
+        "linktype": 1,
+        "malformed_packets": 0,
+        "maximum_timestamp_ns": 1665163616655338000,
+        "maximum_wire_size": 30474,
+        "mean_wire_size": 72.02246447239517,
+        "minimum_timestamp_ns": 1665162900350417000,
+        "minimum_wire_size": 60,
+        "packet_size_histogram": {
+          "0-64": 1493776,
+          "129-512": 11533,
+          "513-1518": 7672,
+          "65-128": 30539,
+          ">1518": 1898
+        },
+        "packets": 1545418,
+        "packets_per_processing_second": 17708.277842828662,
+        "peak_packets_per_watermark_second": 17553,
+        "processing_seconds": 87.27093700000023,
+        "protocol_hierarchy_counts": {
+          "arp": 2076,
+          "dns": 5051,
+          "ethernet": 1545418,
+          "icmp": 1229,
+          "ip": 1542454,
+          "tcp": 1527341,
+          "udp": 13868
+        },
+        "rule_matches": {
+          "SYN-1": 1459390
+        },
+        "scan_item_capacity_evictions": 0,
+        "snaplen": 262144,
+        "state_tables": {
+          "alert_aggregation": {
+            "capacity": 1024,
+            "peak_entries": 1,
+            "removals": {
+              "end_of_capture": 1,
+              "expired": 11
+            }
+          },
+          "arp_conflicts": {
+            "capacity": 1024,
+            "peak_entries": 0,
+            "removals": {}
+          },
+          "arp_mappings": {
+            "capacity": 4096,
+            "peak_entries": 55,
+            "removals": {
+              "end_of_capture": 53,
+              "expired": 39
+            }
+          },
+          "arp_requests": {
+            "capacity": 4096,
+            "peak_entries": 29,
+            "removals": {
+              "end_of_capture": 13,
+              "expired": 833
+            }
+          },
+          "dns_transactions": {
+            "capacity": 10000,
+            "peak_entries": 74,
+            "removals": {
+              "end_of_capture": 24,
+              "expired": 1956,
+              "new_query": 532
+            }
+          },
+          "flows": {
+            "capacity": 20000,
+            "peak_entries": 20000,
+            "removals": {
+              "capacity": 1043039,
+              "end_of_capture": 20000,
+              "expired": 2895,
+              "tuple_reuse": 6342
+            }
+          },
+          "resolver_macs": {
+            "capacity": 4096,
+            "peak_entries": 6,
+            "removals": {
+              "end_of_capture": 6,
+              "expired": 4
+            }
+          },
+          "scan_windows": {
+            "capacity": 1024,
+            "peak_entries": 113,
+            "removals": {
+              "end_of_capture": 74,
+              "expired": 3171
+            }
+          },
+          "syn_windows": {
+            "capacity": 1024,
+            "peak_entries": 33,
+            "removals": {
+              "end_of_capture": 14,
+              "expired": 340
+            }
+          }
+        },
+        "tcp_flags": {
+          "ACK": 256070,
+          "CWR": 83,
+          "ECE": 131,
+          "FIN": 2381,
+          "NS": 0,
+          "PSH": 11001,
+          "RST": 203740,
+          "SYN": 1284951,
+          "URG": 0
+        },
+        "top_destinations": {
+          "key_limit": 4096,
+          "top": [
+            [
+              "192.168.137.187",
+              1271307
+            ],
+            [
+              "192.168.137.182",
+              216340
+            ],
+            [
+              "192.168.137.41",
+              4863
+            ],
+            [
+              "192.168.137.175",
+              4807
+            ],
+            [
+              "157.249.81.141",
+              4560
+            ],
+            [
+              "192.168.137.1",
+              2886
+            ],
+            [
+              "255.255.255.255",
+              2792
+            ],
+            [
+              "35.185.101.66",
+              1682
+            ],
+            [
+              "192.168.137.172",
+              1634
+            ],
+            [
+              "99.81.244.93",
+              1582
+            ],
+            [
+              "54.73.113.41",
+              1509
+            ],
+            [
+              "192.168.137.58",
+              1469
+            ],
+            [
+              "192.168.137.46",
+              1413
+            ],
+            [
+              "192.168.137.224",
+              1105
+            ],
+            [
+              "52.210.196.179",
+              1056
+            ],
+            [
+              "192.168.137.249",
+              1012
+            ],
+            [
+              "192.168.137.31",
+              964
+            ],
+            [
+              "54.171.38.237",
+              902
+            ],
+            [
+              "192.168.137.61",
+              832
+            ],
+            [
+              "54.230.48.195",
+              724
+            ]
+          ],
+          "untracked_observations": 0
+        },
+        "top_sources": {
+          "key_limit": 4096,
+          "top": [
+            [
+              "192.168.137.182",
+              1269557
+            ],
+            [
+              "192.168.137.187",
+              217629
+            ],
+            [
+              "192.168.137.175",
+              5252
+            ],
+            [
+              "192.168.137.41",
+              4959
+            ],
+            [
+              "157.249.81.141",
+              4515
+            ],
+            [
+              "192.168.137.1",
+              2404
+            ],
+            [
+              "192.168.137.172",
+              1875
+            ],
+            [
+              "192.168.137.249",
+              1778
+            ],
+            [
+              "35.185.101.66",
+              1623
+            ],
+            [
+              "54.73.113.41",
+              1472
+            ],
+            [
+              "192.168.137.46",
+              1447
+            ],
+            [
+              "99.81.244.93",
+              1396
+            ],
+            [
+              "192.168.137.58",
+              1382
+            ],
+            [
+              "192.168.137.224",
+              1121
+            ],
+            [
+              "54.230.48.195",
+              1060
+            ],
+            [
+              "192.168.137.31",
+              1043
+            ],
+            [
+              "52.210.196.179",
+              1018
+            ],
+            [
+              "54.171.38.237",
+              753
+            ],
+            [
+              "192.168.137.61",
+              739
+            ],
+            [
+              "192.168.137.47",
+              664
+            ]
+          ],
+          "untracked_observations": 0
+        },
+        "truncated_packets": 0,
+        "unsupported_packets": 904,
+        "wire_bytes": 111304813
+      }
+    },
+    {
+      "name": "scan",
+      "source_file": "portScan-stu.pcap",
+      "source_format": "pcapng",
+      "source_bytes": 61201140,
+      "source_sha256": "be323375e6631e48adc2d4346c7a0d06490be788c7a82cd1094c6b0321b6f44f",
+      "analysis_sha256": "06be72ca10d4fdfebaf5f641de775f5331a53e1d8c18f21c3f9edc3f3105983a",
+      "converted": true,
+      "snaplen_repair": null,
+      "packets": 583766,
+      "minimum_timestamp_ns": 1499449500091812000,
+      "maximum_timestamp_ns": 1499450999993598000,
+      "snaplen": 262144,
+      "linktype": 1,
+      "timestamp_precision": "nanoseconds",
+      "scenario": "Port Scan",
+      "source_unchanged": true,
+      "stats": {
+        "alerts_emitted": {
+          "SCAN-TCP": 19,
+          "SCAN-UDP": 110,
+          "SYN-1": 18
+        },
+        "backward_timestamp_packets": 0,
+        "captured_bytes": 42163956,
+        "dns_queries": 18123,
+        "dns_responses": 1886,
+        "duration_seconds": 1499.901786,
+        "first_timestamp_ns": 1499449500091812000,
+        "ipv4_fragments": 16,
+        "last_timestamp_ns": 1499450999993598000,
+        "linktype": 1,
+        "malformed_packets": 0,
+        "maximum_timestamp_ns": 1499450999993598000,
+        "maximum_wire_size": 10202,
+        "mean_wire_size": 306.4205366533851,
+        "minimum_timestamp_ns": 1499449500091812000,
+        "minimum_wire_size": 60,
+        "packet_size_histogram": {
+          "0-64": 264596,
+          "129-512": 37303,
+          "513-1518": 60829,
+          "65-128": 201867,
+          ">1518": 19171
+        },
+        "packets": 583766,
+        "packets_per_processing_second": 15116.392096723095,
+        "peak_packets_per_watermark_second": 4883,
+        "processing_seconds": 38.61807739999995,
+        "protocol_hierarchy_counts": {
+          "arp": 2539,
+          "dns": 20009,
+          "ethernet": 583766,
+          "icmp": 255,
+          "ip": 579637,
+          "tcp": 539379,
+          "udp": 39987
+        },
+        "rule_matches": {
+          "SCAN-TCP": 279042,
+          "SCAN-UDP": 11806,
+          "SYN-1": 259522
+        },
+        "scan_item_capacity_evictions": 133729,
+        "snaplen": 262144,
+        "state_tables": {
+          "alert_aggregation": {
+            "capacity": 1024,
+            "peak_entries": 6,
+            "removals": {
+              "end_of_capture": 2,
+              "expired": 145
+            }
+          },
+          "arp_conflicts": {
+            "capacity": 1024,
+            "peak_entries": 0,
+            "removals": {}
+          },
+          "arp_mappings": {
+            "capacity": 4096,
+            "peak_entries": 14,
+            "removals": {
+              "end_of_capture": 14,
+              "expired": 27
+            }
+          },
+          "arp_requests": {
+            "capacity": 4096,
+            "peak_entries": 13,
+            "removals": {
+              "end_of_capture": 3,
+              "expired": 537
+            }
+          },
+          "dns_transactions": {
+            "capacity": 10000,
+            "peak_entries": 716,
+            "removals": {
+              "end_of_capture": 162,
+              "expired": 9411,
+              "new_query": 3
+            }
+          },
+          "flows": {
+            "capacity": 20000,
+            "peak_entries": 20000,
+            "removals": {
+              "capacity": 103243,
+              "end_of_capture": 700,
+              "expired": 52922,
+              "tuple_reuse": 71
+            }
+          },
+          "resolver_macs": {
+            "capacity": 4096,
+            "peak_entries": 2,
+            "removals": {
+              "end_of_capture": 2,
+              "expired": 4
+            }
+          },
+          "scan_windows": {
+            "capacity": 1024,
+            "peak_entries": 154,
+            "removals": {
+              "end_of_capture": 39,
+              "expired": 3261
+            }
+          },
+          "syn_windows": {
+            "capacity": 1024,
+            "peak_entries": 185,
+            "removals": {
+              "end_of_capture": 59,
+              "expired": 7105
+            }
+          }
+        },
+        "tcp_flags": {
+          "ACK": 392166,
+          "CWR": 2,
+          "ECE": 4,
+          "FIN": 10276,
+          "NS": 0,
+          "PSH": 60687,
+          "RST": 142142,
+          "SYN": 151939,
+          "URG": 0
+        },
+        "top_destinations": {
+          "key_limit": 4096,
+          "top": [
+            [
+              "192.168.10.50",
+              146773
+            ],
+            [
+              "172.16.0.1",
+              139692
+            ],
+            [
+              "192.168.10.15",
+              24645
+            ],
+            [
+              "192.168.10.3",
+              22659
+            ],
+            [
+              "192.168.10.16",
+              21561
+            ],
+            [
+              "192.168.10.17",
+              20860
+            ],
+            [
+              "192.168.10.12",
+              18428
+            ],
+            [
+              "192.168.10.14",
+              14679
+            ],
+            [
+              "192.168.10.19",
+              13235
+            ],
+            [
+              "192.168.10.8",
+              13182
+            ],
+            [
+              "192.168.10.9",
+              10573
+            ],
+            [
+              "192.168.10.5",
+              8677
+            ],
+            [
+              "192.168.10.25",
+              3740
+            ],
+            [
+              "192.168.10.1",
+              3573
+            ],
+            [
+              "192.33.31.192",
+              3075
+            ],
+            [
+              "104.20.115.18",
+              2480
+            ],
+            [
+              "192.0.77.2",
+              2261
+            ],
+            [
+              "106.122.252.16",
+              1598
+            ],
+            [
+              "172.217.12.142",
+              1537
+            ],
+            [
+              "23.60.139.27",
+              1364
+            ]
+          ],
+          "untracked_observations": 0
+        },
+        "top_sources": {
+          "key_limit": 4096,
+          "top": [
+            [
+              "192.168.10.50",
+              146089
+            ],
+            [
+              "172.16.0.1",
+              140914
+            ],
+            [
+              "192.168.10.15",
+              22787
+            ],
+            [
+              "192.168.10.3",
+              20654
+            ],
+            [
+              "192.168.10.16",
+              20076
+            ],
+            [
+              "192.168.10.17",
+              18013
+            ],
+            [
+              "192.168.10.12",
+              17893
+            ],
+            [
+              "192.168.10.14",
+              14471
+            ],
+            [
+              "192.168.10.19",
+              12830
+            ],
+            [
+              "192.168.10.8",
+              11710
+            ],
+            [
+              "192.168.10.9",
+              8959
+            ],
+            [
+              "192.168.10.5",
+              8082
+            ],
+            [
+              "104.20.115.18",
+              4189
+            ],
+            [
+              "192.33.31.192",
+              3716
+            ],
+            [
+              "192.168.10.25",
+              3601
+            ],
+            [
+              "192.168.10.1",
+              3573
+            ],
+            [
+              "192.0.77.2",
+              2931
+            ],
+            [
+              "106.122.252.16",
+              2024
+            ],
+            [
+              "23.194.141.14",
+              2015
+            ],
+            [
+              "172.217.12.142",
+              1721
+            ]
+          ],
+          "untracked_observations": 0
+        },
+        "truncated_packets": 135810,
+        "unsupported_packets": 1606,
+        "wire_bytes": 178877891
+      }
+    },
+    {
+      "name": "slowloris",
+      "source_file": "DoS-slowloris-stu.pcap",
+      "source_format": "pcap",
+      "source_bytes": 315444276,
+      "source_sha256": "43f2ebd411f4d280d0a63fe7c9347a4dc71655a4cf73332fcec4f1cc10a37f0f",
+      "analysis_sha256": "43f2ebd411f4d280d0a63fe7c9347a4dc71655a4cf73332fcec4f1cc10a37f0f",
+      "converted": false,
+      "snaplen_repair": null,
+      "packets": 549214,
+      "minimum_timestamp_ns": 1499258100092383000,
+      "maximum_timestamp_ns": 1499260319806371000,
+      "snaplen": 262144,
+      "linktype": 1,
+      "timestamp_precision": "microseconds",
+      "scenario": "Slowloris (optional detector not implemented)",
+      "source_unchanged": true,
+      "stats": {
+        "alerts_emitted": {},
+        "backward_timestamp_packets": 204,
+        "captured_bytes": 306656828,
+        "dns_queries": 31130,
+        "dns_responses": 29620,
+        "duration_seconds": 2219.713988,
+        "first_timestamp_ns": 1499258100092383000,
+        "ipv4_fragments": 40,
+        "last_timestamp_ns": 1499260319806371000,
+        "linktype": 1,
+        "malformed_packets": 0,
+        "maximum_timestamp_ns": 1499260319806371000,
+        "maximum_wire_size": 21654,
+        "mean_wire_size": 558.3558103034518,
+        "minimum_timestamp_ns": 1499258100092383000,
+        "minimum_wire_size": 60,
+        "packet_size_histogram": {
+          "0-64": 103319,
+          "129-512": 75650,
+          "513-1518": 109450,
+          "65-128": 222419,
+          ">1518": 38376
+        },
+        "packets": 549214,
+        "packets_per_processing_second": 27835.807548497345,
+        "peak_packets_per_watermark_second": 5972,
+        "processing_seconds": 19.730485600000065,
+        "protocol_hierarchy_counts": {
+          "arp": 3736,
+          "dns": 60750,
+          "ethernet": 549214,
+          "icmp": 9,
+          "ip": 542746,
+          "tcp": 477495,
+          "udp": 65202
+        },
+        "rule_matches": {},
+        "scan_item_capacity_evictions": 0,
+        "snaplen": 262144,
+        "state_tables": {
+          "alert_aggregation": {
+            "capacity": 1024,
+            "peak_entries": 0,
+            "removals": {}
+          },
+          "arp_conflicts": {
+            "capacity": 1024,
+            "peak_entries": 0,
+            "removals": {}
+          },
+          "arp_mappings": {
+            "capacity": 4096,
+            "peak_entries": 14,
+            "removals": {
+              "end_of_capture": 14,
+              "expired": 42
+            }
+          },
+          "arp_requests": {
+            "capacity": 4096,
+            "peak_entries": 12,
+            "removals": {
+              "end_of_capture": 3,
+              "expired": 885
+            }
+          },
+          "dns_transactions": {
+            "capacity": 10000,
+            "peak_entries": 1161,
+            "removals": {
+              "end_of_capture": 4,
+              "expired": 17545,
+              "new_query": 114
+            }
+          },
+          "flows": {
+            "capacity": 20000,
+            "peak_entries": 3441,
+            "removals": {
+              "end_of_capture": 444,
+              "expired": 33077
+            }
+          },
+          "resolver_macs": {
+            "capacity": 4096,
+            "peak_entries": 2,
+            "removals": {
+              "end_of_capture": 2,
+              "expired": 6
+            }
+          },
+          "scan_windows": {
+            "capacity": 1024,
+            "peak_entries": 236,
+            "removals": {
+              "end_of_capture": 18,
+              "expired": 5707
+            }
+          },
+          "syn_windows": {
+            "capacity": 1024,
+            "peak_entries": 251,
+            "removals": {
+              "end_of_capture": 25,
+              "expired": 12760
+            }
+          }
+        },
+        "tcp_flags": {
+          "ACK": 455506,
+          "CWR": 9,
+          "ECE": 17,
+          "FIN": 17122,
+          "NS": 1,
+          "PSH": 119313,
+          "RST": 6308,
+          "SYN": 29813,
+          "URG": 0
+        },
+        "top_destinations": {
+          "key_limit": 4096,
+          "top": [
+            [
+              "192.168.10.50",
+              44147
+            ],
+            [
+              "192.168.10.8",
+              37441
+            ],
+            [
+              "192.168.10.3",
+              34540
+            ],
+            [
+              "192.168.10.17",
+              30487
+            ],
+            [
+              "192.168.10.51",
+              28641
+            ],
+            [
+              "192.168.10.14",
+              27774
+            ],
+            [
+              "192.168.10.16",
+              25531
+            ],
+            [
+              "192.168.10.15",
+              23259
+            ],
+            [
+              "192.168.10.12",
+              20785
+            ],
+            [
+              "192.168.10.9",
+              20596
+            ],
+            [
+              "192.168.10.19",
+              15484
+            ],
+            [
+              "172.16.0.1",
+              14251
+            ],
+            [
+              "192.168.10.25",
+              11460
+            ],
+            [
+              "192.168.10.5",
+              10631
+            ],
+            [
+              "192.168.10.1",
+              5751
+            ],
+            [
+              "23.194.140.95",
+              4344
+            ],
+            [
+              "69.4.95.11",
+              3764
+            ],
+            [
+              "173.223.152.83",
+              3253
+            ],
+            [
+              "23.15.4.18",
+              3169
+            ],
+            [
+              "64.71.142.113",
+              2742
+            ]
+          ],
+          "untracked_observations": 0
+        },
+        "top_sources": {
+          "key_limit": 4096,
+          "top": [
+            [
+              "172.16.0.1",
+              40991
+            ],
+            [
+              "192.168.10.3",
+              32992
+            ],
+            [
+              "192.168.10.8",
+              31722
+            ],
+            [
+              "192.168.10.17",
+              26027
+            ],
+            [
+              "192.168.10.14",
+              25113
+            ],
+            [
+              "192.168.10.51",
+              24693
+            ],
+            [
+              "192.168.10.16",
+              23717
+            ],
+            [
+              "192.168.10.15",
+              20625
+            ],
+            [
+              "192.168.10.12",
+              20140
+            ],
+            [
+              "192.168.10.9",
+              18325
+            ],
+            [
+              "192.168.10.50",
+              17900
+            ],
+            [
+              "192.168.10.19",
+              14274
+            ],
+            [
+              "192.168.10.25",
+              11755
+            ],
+            [
+              "192.168.10.5",
+              9437
+            ],
+            [
+              "192.168.10.1",
+              5751
+            ],
+            [
+              "23.194.140.95",
+              5512
+            ],
+            [
+              "69.4.95.11",
+              5335
+            ],
+            [
+              "173.223.152.83",
+              4583
+            ],
+            [
+              "23.15.4.18",
+              4356
+            ],
+            [
+              "64.71.142.113",
+              3421
+            ]
+          ],
+          "untracked_observations": 0
+        },
+        "truncated_packets": 0,
+        "unsupported_packets": 2772,
+        "wire_bytes": 306656828
+      }
+    }
+  ],
+  "matrix": {
+    "benign-1": {},
+    "benign-2": {},
+    "arp": {
+      "ARP-1": 1
+    },
+    "dns": {
+      "ARP-1": 6,
+      "DNS-2": 524,
+      "DNS-3": 154,
+      "SCAN-UDP": 26
+    },
+    "syn": {
+      "SYN-1": 12
+    },
+    "scan": {
+      "SCAN-TCP": 19,
+      "SCAN-UDP": 110,
+      "SYN-1": 18
+    },
+    "slowloris": {}
+  },
+  "evaluation": {
+    "benign-1": null,
+    "benign-2": null,
+    "arp": null,
+    "dns": null,
+    "syn": null,
+    "scan": null,
+    "slowloris": null
+  },
+  "scan_threshold_sensitivity": [
+    {
+      "capture": "scan",
+      "scan_ports": 10,
+      "alerts_emitted": {
+        "SCAN-3": 7,
+        "SCAN-TCP": 19,
+        "SCAN-UDP": 145,
+        "SYN-1": 18
+      },
+      "metrics": null
+    },
+    {
+      "capture": "scan",
+      "scan_ports": 40,
+      "alerts_emitted": {
+        "SCAN-TCP": 19,
+        "SCAN-UDP": 82,
+        "SYN-1": 18
+      },
+      "metrics": null
+    }
+  ],
+  "limitations": [
+    "Scenario filenames are not incident ground truth; null metrics mean unlabeled data.",
+    "Default thresholds are unchanged; this is not held-out accuracy validation.",
+    "Slowloris is analyzed by the mandatory rules; no Slowloris detector is implemented."
+  ]
+}

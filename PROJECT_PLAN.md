@@ -26,8 +26,10 @@ before threshold tuning, and expressed in capture timestamps.
 ## Execution checkpoint
 
 Steps 1-5: mandatory software implemented, tested, independently compared and
-documented. Real-capture evaluation remains pending because the instructor
-slices/reference labels are unavailable. Step 6: optional work deferred.
+documented. Seven instructor captures are now supplied in DataSet/. The course
+runner normalizes and analyzes those exact inputs; findings and performance are
+in reports/COURSE_DATASET.md. Independently labeled reference intervals and
+held-out threshold calibration remain pending. Step 6: optional work deferred.
 Step 7: completed main integration, push and independent SHA/CI verification;
 see reports/VALIDATION.md. External academic evidence remains explicitly open.
 
@@ -40,5 +42,6 @@ see reports/VALIDATION.md. External academic evidence remains explicitly open.
   the environment permits. Synthetic and real-capture evidence are distinguished.
 - README, rule catalog, traceability, flow/DNS/alert/statistics outputs,
   evaluation tools and PDF engineering report are present.
-- Instructor-provided dataset evaluation remains explicitly pending until all
-  four named course captures and manual reference intervals are available.
+- All seven instructor captures must be included in course analysis. Accuracy
+  evaluation requires independently labeled reference intervals; missing labels
+  must never be treated as negative labels or inferred from detector alerts.

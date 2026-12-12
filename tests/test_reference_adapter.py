@@ -13,3 +13,9 @@ def test_reference_adapter_compares_raw_sequence_numbers_and_timestamps():
     assert expected["frame.time_epoch"] == Decimal("1700000000.123456789")
     assert expected["vlan.id"] == 300
     assert expected["tcp.seq_raw"] == 0xFFFFFFFF
+
+
+def test_unsupported_802_3_comparison_uses_capture_envelope_only():
+    raw = ethernet(b"\xaa\xaa\x03" + b"x" * 36, etype=39)
+    expected = expected_fields(parse_packet(Record(1000, raw, len(raw), 1)))
+    assert set(expected) == {"frame.number", "frame.time_epoch", "frame.len", "frame.cap_len"}

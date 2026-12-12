@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased - 2026-12-13
+
+- Use the seven university captures in DataSet/ as required course inputs;
+  ignore the entire directory and exclude it from source archives.
+- Add a reproducible course runner with SHA-256 inventory, PCAPNG normalization,
+  lossless snaplen-header repair, complete per-capture outputs and scan sweeps.
+- Keep missing incident labels distinct from labeled benign captures; unknown
+  ground truth produces null accuracy metrics instead of invented false alerts.
+- Record real-capture findings, independent dissection and largest-file performance.
+- Exclude decoded DNS responses from UDP probe fanout after inspecting a false
+  scan alert in the university benign capture; preserve generic UDP scan detection.
+
 ## 0.1.0 - 2026-11-26
 
 - Manual Ethernet/VLAN, ARP, IPv4, ICMP, TCP, UDP and DNS parsers.

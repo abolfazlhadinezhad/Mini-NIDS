@@ -8,4 +8,5 @@ recursive-include reports *.md *.json *.pdf
 exclude Mini-NIDS.pdf
 prune outputs
 prune datasets
+prune DataSet
 prune .tools

@@ -1,0 +1,82 @@
+{
+  "provenance": "user supplied",
+  "capture": "DataSet\\DoS-slowloris-stu.pcap",
+  "capture_bytes": 315444276,
+  "packets": 549214,
+  "seconds_with_tracemalloc_and_output_io": 109.17715240000007,
+  "packets_per_second": 5030.484748199016,
+  "peak_python_allocated_bytes": 7436053,
+  "peak_process_rss_bytes": 44544000,
+  "python": "3.13.13",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "state_tables": {
+    "flows": {
+      "capacity": 20000,
+      "peak_entries": 3441,
+      "removals": {
+        "expired": 33077,
+        "end_of_capture": 444
+      }
+    },
+    "arp_mappings": {
+      "capacity": 4096,
+      "peak_entries": 14,
+      "removals": {
+        "expired": 42,
+        "end_of_capture": 14
+      }
+    },
+    "arp_requests": {
+      "capacity": 4096,
+      "peak_entries": 12,
+      "removals": {
+        "expired": 885,
+        "end_of_capture": 3
+      }
+    },
+    "dns_transactions": {
+      "capacity": 10000,
+      "peak_entries": 1161,
+      "removals": {
+        "new_query": 114,
+        "expired": 17545,
+        "end_of_capture": 4
+      }
+    },
+    "arp_conflicts": {
+      "capacity": 1024,
+      "peak_entries": 0,
+      "removals": {}
+    },
+    "scan_windows": {
+      "capacity": 1024,
+      "peak_entries": 236,
+      "removals": {
+        "expired": 5707,
+        "end_of_capture": 18
+      }
+    },
+    "syn_windows": {
+      "capacity": 1024,
+      "peak_entries": 251,
+      "removals": {
+        "expired": 12760,
+        "end_of_capture": 25
+      }
+    },
+    "resolver_macs": {
+      "capacity": 4096,
+      "peak_entries": 2,
+      "removals": {
+        "expired": 6,
+        "end_of_capture": 2
+      }
+    },
+    "alert_aggregation": {
+      "capacity": 1024,
+      "peak_entries": 0,
+      "removals": {}
+    }
+  },
+  "measurement_note": "Includes CSV/JSONL output and tracemalloc overhead; RSS is process peak."
+}

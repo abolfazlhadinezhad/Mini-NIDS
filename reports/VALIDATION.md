@@ -1,7 +1,9 @@
 # Validation and delivery evidence
 
-Date: 2026-11-26. Scope: mandatory offline software. Real course-dataset
-evaluation is **pending**, not verified. Machine-readable summaries are in
+Original validation date: 2026-11-26. University-capture update: 2026-12-13.
+The historical synthetic results below are preserved; current real-capture
+analysis and independent checks are in COURSE_DATASET.md. Incident accuracy
+evaluation remains pending independent labels. Machine-readable summaries are in
 reports/evidence/. Raw generated captures and full per-capture outputs remain
 under ignored outputs/.
 
@@ -123,9 +125,10 @@ git ls-remote --heads origin main.
 
 ## Pending external evidence
 
-The four instructor captures, independently annotated attack intervals, real
-baselines, false-positive analysis, real threshold calibration and largest-file
-benchmark have not been supplied/measured. The PDF answers conceptual report
-questions and demonstrates synthetic behavior; it deliberately identifies the
-data-specific answers/screenshots still needed. Optional live monitoring and
-Slowloris are deferred. REQUIREMENTS.md gives the per-requirement status.
+All seven university captures are supplied and analyzed as of 2026-12-13.
+COURSE_DATASET.md records hashes, complete counts, a DNS-response false-alert
+fix, threshold sensitivity, independent dissection and the largest-file benchmark.
+Independently annotated attack intervals, held-out threshold calibration and
+analyst screenshots remain pending. The PDF includes measured university results
+and preserves this evidence boundary. Optional live monitoring and Slowloris
+detection remain deferred. REQUIREMENTS.md gives the per-requirement status.

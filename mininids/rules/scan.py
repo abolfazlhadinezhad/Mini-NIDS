@@ -93,6 +93,9 @@ class ScanRule:
                 window.items[dport] = (item[0], (sport, status))
             self.report(packet, key, window, now)
         elif udp:
+            # DNS replies target changing client ports; they are not outgoing probes.
+            if packet.dns and packet.dns.response:
+                return
             key = (prefix, ip.src, ip.dst, "UDP")
             window = self.window(key, now, True)
             old_evictions = window.evictions

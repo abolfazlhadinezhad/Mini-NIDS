@@ -29,6 +29,7 @@ env/
 Thumbs.db
 
 # PCAP datasets
+/DataSet/
 *.pcap
 *.pcapng
 *.cap
