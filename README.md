@@ -11,6 +11,70 @@ Independent incident labels and threshold calibration remain pending; missing
 labels produce null accuracy metrics. Optional live capture and Slowloris
 detection are not implemented.
 
+## Visual walkthrough
+
+The PowerShell screenshots show a local Mini-NIDS run on the project's
+synthetic captures. Wireshark shows the same benign input before analysis.
+
+![Mini-NIDS Persian presentation cover](docs/images/mini-nids-cover.png)
+
+[Download the complete 16-slide Persian presentation (PDF)](reports/Mini-NIDS-Visual-Presentation-FA.pdf).
+
+### Inside the analyzer
+
+Mini-NIDS reads one capture record at a time, decodes supported protocol fields,
+updates bounded state and statistics, applies the detection rules, and writes
+the results to disk. The [architecture notes](ARCHITECTURE.md) map each step
+to its Python modules.
+
+![Mini-NIDS processing pipeline from capture records to output files](docs/images/processing-pipeline.png)
+
+### Input files and packet inspection
+
+The university inputs and the configuration manifest are local files. The course
+runner normalizes copies for the classic Ethernet PCAP reader and preserves the
+originals. The Wireshark screenshot shows ARP, DNS and TCP packets from the
+16-packet synthetic benign example used in the terminal demo.
+
+![PowerShell listing the seven university captures and the configuration files](docs/images/input-files.png)
+
+![Synthetic benign PCAP open in Wireshark with the packet list, frame details and raw bytes](docs/images/wireshark-input.png)
+
+### Command-line interface and analysis
+
+The command takes a PCAP path and a fresh output directory. A JSON configuration
+override is optional. In the demo the benign capture produced no alerts across
+16 packets, and the synthetic DNS capture produced three alerts across 19 packets.
+
+![Mini-NIDS version and command-line help in PowerShell](docs/images/terminal-help.png)
+
+![Mini-NIDS analyzing two sample captures and listing the seven output files](docs/images/terminal-analysis.png)
+
+### Alerts, transactions and traffic statistics
+
+The DNS demo records three rule IDs in `alerts.csv` and summarizes matches and
+suppressed repeats in `alert_aggregates.csv`. The next views show DNS query
+matching, bidirectional flow fields, run status, summary statistics and the
+per-second counts exported by the analyzer.
+
+![Alert timestamps, DNS rule IDs and repeat counts](docs/images/alert-outputs.png)
+
+![DNS transactions with matched queries and latency, alongside a UDP flow record](docs/images/dns-and-flows.png)
+
+![Run status, packet and DNS counts, and the exported per-second time series](docs/images/run-and-stats.png)
+
+### University results and validation
+
+The seven university captures contain 3,677,637 packets in total. The saved
+course runs report alert counts and parser comparisons. Incident precision,
+recall and detection delay are unavailable for those captures because they need
+independently annotated reference intervals. See the [course results](reports/COURSE_DATASET.md)
+and [engineering report](reports/Mini-NIDS-Engineering-Report.pdf).
+
+![University capture results with packet and emitted-alert counts](docs/images/course-results.png)
+
+![PowerShell showing 136 passing tests and successful Ruff lint and format checks](docs/images/validation.png)
+
 ## Installation and analysis
 
 Python 3.11+. Offline runtime requires only the standard library.

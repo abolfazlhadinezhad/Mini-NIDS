@@ -51,3 +51,6 @@ dist/
 /.coverage
 /htmlcov/
 /coverage.xml
+
+# Local presentation fonts
+/fonts/
