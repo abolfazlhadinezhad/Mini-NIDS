@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "rule": "HTTP-1",
+  "captures": [
+    {
+      "capture": "benign-1",
+      "file": "benign1.pcap",
+      "sha256": "b1823f9cea4237f8b80c4888b1e930430d78ca96177b6c90e4879693b63bcb4e",
+      "packets": 109689,
+      "http_alerts": 0,
+      "other_alerts": 0,
+      "first_alert_timestamp": null,
+      "max_concurrent_incomplete_headers_in_alerts": null
+    },
+    {
+      "capture": "benign-2",
+      "file": "benign2.pcap",
+      "sha256": "4cca4fc889e199cbde4752964e9b8516d21d29a2ac10e2c9c0e9d842497ed922",
+      "packets": 103417,
+      "http_alerts": 0,
+      "other_alerts": 0,
+      "first_alert_timestamp": null,
+      "max_concurrent_incomplete_headers_in_alerts": null
+    },
+    {
+      "capture": "arp",
+      "file": "ARPspoofing-stu.pcap",
+      "sha256": "029bf08d537611abb70f83a957726ca9484777c6524d81d8da23531f7acd4208",
+      "packets": 192845,
+      "http_alerts": 0,
+      "other_alerts": 1,
+      "first_alert_timestamp": null,
+      "max_concurrent_incomplete_headers_in_alerts": null
+    },
+    {
+      "capture": "dns",
+      "file": "DNSspoofing-stu.pcap",
+      "sha256": "879f6ca0dcf1b27efd403c1e9de4a06d1b3c80fecdec4431555729aac98f6f0d",
+      "packets": 593288,
+      "http_alerts": 0,
+      "other_alerts": 272,
+      "first_alert_timestamp": null,
+      "max_concurrent_incomplete_headers_in_alerts": null
+    },
+    {
+      "capture": "syn",
+      "file": "DoS-SYN-stu.pcap",
+      "sha256": "956601e20a9b0345e78786f60636397cc11264c374bcea7bcb631a4c1d0fdf43",
+      "packets": 1545418,
+      "http_alerts": 0,
+      "other_alerts": 12,
+      "first_alert_timestamp": null,
+      "max_concurrent_incomplete_headers_in_alerts": null
+    },
+    {
+      "capture": "scan",
+      "file": "portScan-stu.pcap",
+      "sha256": "be323375e6631e48adc2d4346c7a0d06490be788c7a82cd1094c6b0321b6f44f",
+      "packets": 583766,
+      "http_alerts": 0,
+      "other_alerts": 147,
+      "first_alert_timestamp": null,
+      "max_concurrent_incomplete_headers_in_alerts": null
+    },
+    {
+      "capture": "slowloris",
+      "file": "DoS-slowloris-stu.pcap",
+      "sha256": "43f2ebd411f4d280d0a63fe7c9347a4dc71655a4cf73332fcec4f1cc10a37f0f",
+      "packets": 549214,
+      "http_alerts": 34,
+      "other_alerts": 0,
+      "first_alert_timestamp": "1499259034.592753000",
+      "max_concurrent_incomplete_headers_in_alerts": 275
+    }
+  ]
+}

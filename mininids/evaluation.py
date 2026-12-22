@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-ATTACKS = ("ARP Spoofing", "Port Scan", "SYN Flood", "DNS Spoofing")
+ATTACKS = ("ARP Spoofing", "Port Scan", "SYN Flood", "DNS Spoofing", "Slowloris")
 
 
 @dataclass(frozen=True)

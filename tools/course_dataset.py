@@ -174,7 +174,7 @@ def run_course(manifest, directory, editcap=None, thresholds=(10, 40)):
         "limitations": [
             "Scenario filenames are not incident ground truth; null metrics mean unlabeled data.",
             "Default thresholds are unchanged; this is not held-out accuracy validation.",
-            "Slowloris is analyzed by the mandatory rules; no Slowloris detector is implemented.",
+            "Slowloris alert counts are descriptive until independently labeled intervals exist.",
         ],
     }
     rows = json.loads(Path(manifest).read_text(encoding="utf-8"))["captures"]

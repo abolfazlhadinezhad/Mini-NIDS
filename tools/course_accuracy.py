@@ -109,8 +109,7 @@ def evaluate_course(references_path, course_directory):
             "from this conditional ratio and included in the full-alert bounds.",
             "The provided benign scenarios were used previously to fix a detector issue "
             "and are not held-out test data.",
-            "Slowloris is outside the implemented attack families. Its capture is listed "
-            "for completeness and does not contribute a reference incident.",
+            "The available course review contains no labeled Slowloris reference intervals.",
         ],
     }
 
