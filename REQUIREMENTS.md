@@ -31,7 +31,7 @@ Per-row status/evidence below is supported by reports/VALIDATION.md.
 | E04 | pp.17-18 | Cross-detector/capture matrix and threshold sensitivity | tools/evaluate_suite.py | synthetic and university suites | Course thresholds 10/20/40 evaluated against reviewed incidents | reports/COURSE_DATASET.md; thresholds 10/20/40 |
 | E05 | p.18 | Throughput and peak memory on largest supplied capture | tools/benchmark.py | largest file: DoS-slowloris-stu.pcap | Measured on all 549214 packets | reports/evidence/course-benchmark.json |
 | R01 | pp.20-22 | Answer report questions, rule catalog, README, final PDF | docs/REPORT.md, report generator | rendered report QA | Nine-page report includes course findings; analyst screenshots pending | docs/REPORT.md; engineering report PDF; reports/COURSE_DATASET.md |
-| X01 | pp.18-19 | Optional live shared pipeline, bounded capture, drop/delay counters | deferred (no live.py) | mock capture; real NIC optional | Optional deferred | No live implementation or validation claim |
+| X01 | pp.18-19 | Optional live shared pipeline, bounded capture, drop/delay counters | mininids/live.py, dashboard/server/live.js, LiveMonitor.tsx | test_live.py and local fixture-stream integration | Implemented; physical adapter needs driver validation | dashboard/README.md; engineering report |
 | X02 | pp.14-16,21 | Optional Slowloris bounded TCP reassembly/HTTP header framing | optional deferred | optional | Optional deferred | No Slowloris implementation claim |
 
 ## Conservative decisions and ambiguities

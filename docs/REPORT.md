@@ -239,10 +239,14 @@ upstream authoritative answers. Deployment prerequisites matter for each defense
 
 ## 10. Optional questions and remaining academic submission work
 
-If live processing falls below arrival rate, NIC/kernel/capture/application
-queues fill, latency rises and packets drop. This version makes no live-rate or
-drop claims. The PDF's replay and attack commands were read as examples and
-were not executed against any network.
+Live monitoring passes a local Ethernet PCAP stream from dumpcap into the same
+parser and rule engine. The dashboard shows recent traffic rates and alerts,
+final capture drop counts when the backend provides them, and measured packet-to-
+alert latency. Completed sessions support the same alert filtering and PDF export.
+The stream, start and stop controls, and final exports were verified with a local
+synthetic stream. This Windows test host lacks Npcap, so results from a physical
+adapter and live rate or loss measurements remain unverified. If live processing
+falls below arrival rate, capture buffers may fill and packets can be dropped.
 
 Slowloris keeps many established connections alive with incomplete HTTP headers
 and low byte rates, so SYN-rate detection misses its application behavior.

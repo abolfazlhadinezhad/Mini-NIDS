@@ -47,3 +47,26 @@ Each uploaded analysis writes its results to `outputs/dashboard/runs/<id>/result
 - `sample/` — small synthetic DNS capture and corresponding saved results from the project fixture generator.
 
 The original detector CLI also works independently of the web dashboard.
+
+## Live monitoring
+
+1. Make Wireshark's `dumpcap` available. On Windows, install Wireshark with Npcap.
+   On Linux and macOS, configure capture access according to the Wireshark installation
+   for that platform. For a custom path, set `MININIDS_DUMPCAP` before starting the server.
+2. Open **Live monitor** in the local dashboard. Select a local Ethernet-capable adapter,
+   set the duration (5–300 seconds), and select **Start capture**.
+3. Use **Stop capture** when done, then **Open saved results** to inspect alerts, filter
+   evidence and export a PDF. Sessions also stop automatically at the duration or after
+   250,000 packets. The dashboard handles one active analysis at a time.
+
+The monitor requests non-promiscuous capture and an Ethernet link type. `dumpcap`
+streams classic PCAP over a pipe to `mininids.live`. The engine writes its usual
+analysis exports locally and the dashboard keeps the latest 60 traffic samples and 30
+alerts in memory. The raw live PCAP is streamed without a separate capture file.
+Drop counts and loss rate appear when the capture backend reports final counters.
+Packet-to-alert latency uses the local capture timestamp and time of emission. It
+includes buffering and processing and differs from incident onset delay.
+
+The stream, start/stop flow, alert updates and result export were verified with a
+local synthetic PCAP stream. Capture on a physical adapter still needs validation
+on a machine with a supported capture driver and capture access.

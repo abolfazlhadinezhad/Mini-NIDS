@@ -51,5 +51,8 @@ field comparison and E05 largest-file benchmark are now recorded in
 reports/COURSE_DATASET.md. R01: analyst screenshots remain pending.
 Synthetic metrics do not fulfill these external evidence requirements.
 
-Optional X01 live monitoring and X02 Slowloris are deferred. REQUIREMENTS.md maps
-each requirement to its implementation, tests, validation status and evidence.
+Optional X01 live monitoring has a local dashboard and a shared streaming parser.
+The stream, alert feed, stop control and export passed fixture-based integration
+checks. Physical-adapter capture remains unverified because Npcap is unavailable
+on the test machine. X02 Slowloris remains open. REQUIREMENTS.md maps each
+requirement to its implementation, tests, validation status and evidence.
