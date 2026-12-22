@@ -174,6 +174,7 @@ function ComparisonPanel({ data }: { data: Comparison }) {
 }
 
 function WindowExplorer({ run }: { run: Run }) {
+  const [mode, setMode] = useState("hybrid");
   const [result, setResult] = useState<WindowPage>();
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -183,7 +184,7 @@ function WindowExplorer({ run }: { run: Run }) {
     const controller = new AbortController();
     setResult(undefined);
     setError("");
-    const params = new URLSearchParams({ page: String(page), search });
+    const params = new URLSearchParams({ page: String(page), search, mode });
     const timer = window.setTimeout(() => {
       api<WindowPage>(`/api/runs/${run.id}/anomalies?${params}`, { signal: controller.signal })
         .then(setResult)
@@ -195,7 +196,7 @@ function WindowExplorer({ run }: { run: Run }) {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [run.id, page, search]);
+  }, [run.id, page, search, mode]);
 
   if (error) return <p className="error-message" role="alert">{error}</p>;
   if (result && !result.summary) {
@@ -209,15 +210,27 @@ function WindowExplorer({ run }: { run: Run }) {
           {summary && (
             <>
               <strong>{fmt(summary.flagged)} of {fmt(summary.windows)} windows flagged</strong>
-              <p>Score above {summary.threshold.toFixed(5)} · 30-second UTC windows</p>
+              <p>{summary.decisions
+                ? `${fmt(summary.decisions.rule ?? 0)} rule only · ${fmt(summary.decisions.corroborated ?? 0)} both · ${fmt(summary.decisions.review ?? 0)} model only`
+                : `V1 cutoff ${summary.threshold.toFixed(5)}`} · 30-second windows</p>
             </>
           )}
         </div>
+        {summary?.decisions && (
+          <select aria-label="Window source" value={mode} onChange={(event) => {
+            setMode(event.target.value);
+            setPage(1);
+            setSearch("");
+          }}>
+            <option value="hybrid">Hybrid decisions</option>
+            <option value="model">Model flags only</option>
+          </select>
+        )}
         <label className="search-input">
           <Search size={16} />
           <input
-            aria-label="Search anomalies by address or protocol"
-            placeholder="Address or protocol"
+            aria-label="Search windows by address, protocol, decision or rule"
+            placeholder={mode === "hybrid" && summary?.decisions ? "Address, protocol or rule" : "Address or protocol"}
             value={search}
             onChange={(event) => {
               setSearch(event.target.value);
@@ -237,7 +250,7 @@ function WindowExplorer({ run }: { run: Run }) {
           <thead>
             <tr>
               <th>Start (UTC)</th><th>Protocol</th><th>Source</th>
-              <th>Destination</th><th>Score</th><th>Details</th>
+              <th>Destination</th><th>Decision</th><th>Score / cutoff</th><th>Details</th>
             </tr>
           </thead>
           <tbody>
@@ -245,7 +258,9 @@ function WindowExplorer({ run }: { run: Run }) {
               <tr key={index}>
                 <td className="timestamp">{utc(item.start).slice(0, 19)}</td>
                 <td>{item.protocol}</td><td>{item.src}</td><td>{item.dst}</td>
-                <td><strong>{Number(item.score).toFixed(5)}</strong></td>
+                <td>{item.decision === "corroborated" ? "Both" : item.decision === "rule" ? "Rule" : "Review"}
+                  {item.rules && <div className="muted">{item.rules}</div>}</td>
+                <td><strong>{Number(item.score).toFixed(5)}</strong> / {Number(item.threshold ?? summary?.threshold).toFixed(5)}</td>
                 <td>
                   <button className="icon-button details-button"
                     aria-label={`Inspect ${item.protocol} window from ${item.src}`}
@@ -256,8 +271,8 @@ function WindowExplorer({ run }: { run: Run }) {
               </tr>
             ))}
             {!result?.items.length && (
-              <tr><td className="table-empty" colSpan={6}>
-                {!result ? "Loading…" : search ? "No matching windows." : "No windows crossed the cutoff."}
+              <tr><td className="table-empty" colSpan={7}>
+                {!result ? "Loading…" : search ? "No matching windows." : "No windows to review."}
               </td></tr>
             )}
           </tbody>
@@ -280,12 +295,14 @@ function WindowExplorer({ run }: { run: Run }) {
         </div>
       )}
       {detail && (
-        <Modal title="Anomaly evidence" onClose={() => setDetail(undefined)}>
+        <Modal title="Window evidence" onClose={() => setDetail(undefined)}>
           <strong>{detail.src} → {detail.dst} · {detail.protocol}</strong>
           <p className="muted">{utc(detail.start)} UTC · VLAN {detail.vlan || "untagged"}</p>
           <dl className="detail-grid">
             {[
               ["Anomaly score", Number(detail.score).toFixed(6)],
+              ["Score cutoff", Number(detail.threshold ?? summary?.threshold).toFixed(6)],
+              ...(detail.decision ? [["Decision", detail.decision], ["Rules", detail.rules || "None"]] : []),
               ["Packets", fmt(Number(detail.packets))],
               ["Traffic", bytesLabel(Number(detail.wire_bytes))],
               ["Mean packet size", bytesLabel(Number(detail.mean_size))],
@@ -293,6 +310,16 @@ function WindowExplorer({ run }: { run: Run }) {
               ["Destination ports", detail.destination_ports],
               ["SYN attempts", detail.syn_attempts], ["Resets", detail.resets],
               ["DNS responses", detail.dns_responses], ["ARP replies", detail.arp_replies],
+              ...(detail.threshold ? [
+                ["Mean gap (ms)", Number(detail.mean_gap_ms).toFixed(2)],
+                ["Max flow age (ms)", Number(detail.max_flow_age_ms).toFixed(2)],
+                ["Handshakes", detail.handshakes], ["Completion ratio", percent(Number(detail.completion_ratio))],
+                ["Partial HTTP segments", detail.incomplete_http_segments],
+                ["DNS answer changes", detail.dns_answer_changes],
+                ["Unsolicited replies", detail.unsolicited_replies], ["MAC changes", detail.mac_changes],
+                ["Mapping observations", detail.max_mapping_observations],
+                ["Conflicts in 60s", detail.max_conflicts_60s],
+              ] : []),
             ].map(([label, value]) => (
               <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
             ))}
@@ -339,7 +366,7 @@ export function AnomalyDetection({ runs, selected, selectRun }: {
         : !error && <p role="status">Loading comparison…</p>}
       <section className="panel" id="flagged-windows">
         <div className="panel-heading">
-          <h2>Flagged windows</h2>
+          <h2>Window explorer</h2>
           <select aria-label="Capture for anomaly review" value={selected}
             onChange={(event) => selectRun(event.target.value)}>
             {runs.map((item) => (

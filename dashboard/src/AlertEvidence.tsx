@@ -4,6 +4,8 @@ import { utc, type Alert } from "./shared";
 const ruleDescriptions: Record<string, string> = {
   "ARP-1":
     "Conflicting unsolicited ARP replies and a previously stable mapping.",
+  "ARP-2":
+    "Repeated unsolicited replies to the same target conflict with a stable IP-to-MAC mapping retained for up to 30 minutes of inactivity.",
   "DNS-1": "Conflicting DNS answers observed for the same transaction.",
   "DNS-2":
     "The DNS response path is inconsistent with resolver-specific ARP evidence.",
