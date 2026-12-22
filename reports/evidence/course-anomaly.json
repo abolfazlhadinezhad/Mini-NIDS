@@ -1,0 +1,370 @@
+{
+  "model": {
+    "sha256": "1003ab9c757fd16db07aa601671fd1a2dd87bb41c9c3de1de825808c32416a62",
+    "trees": 100,
+    "features": [
+      "packets",
+      "wire_bytes",
+      "source_ports",
+      "destination_ports",
+      "syn_attempts",
+      "resets",
+      "dns_responses",
+      "arp_replies",
+      "mean_size"
+    ],
+    "window_seconds": 30,
+    "training_sha256": "1608b1a4e04578733759068ae96a1255d418a6948d949d65e2877f50ec92859a",
+    "sklearn": "1.7.2",
+    "fit_windows": 10474,
+    "calibration_windows": 4395,
+    "calibration_start": 1665164160,
+    "quantile": 0.999,
+    "threshold": 0.7784291848669284
+  },
+  "reference_sha256": "df0f0c5ba5f04643ab1edd3af5592b4c7a300cef9509c59e1e60d2bd8b02a170",
+  "captures": [
+    {
+      "capture": "benign-1",
+      "file": "benign1.pcap",
+      "sha256": "b1823f9cea4237f8b80c4888b1e930430d78ca96177b6c90e4879693b63bcb4e",
+      "packets": 109689,
+      "duration_seconds": 1799.632652,
+      "rule_alerts": 0,
+      "windows": 14869,
+      "flagged": 1
+    },
+    {
+      "capture": "benign-2",
+      "file": "benign2.pcap",
+      "sha256": "4cca4fc889e199cbde4752964e9b8516d21d29a2ac10e2c9c0e9d842497ed922",
+      "packets": 103417,
+      "duration_seconds": 1798.936885,
+      "rule_alerts": 0,
+      "windows": 14753,
+      "flagged": 2
+    },
+    {
+      "capture": "arp",
+      "file": "ARPspoofing-stu.pcap",
+      "sha256": "029bf08d537611abb70f83a957726ca9484777c6524d81d8da23531f7acd4208",
+      "packets": 192845,
+      "duration_seconds": 960.162203,
+      "rule_alerts": 1,
+      "windows": 6899,
+      "flagged": 2
+    },
+    {
+      "capture": "dns",
+      "file": "DNSspoofing-stu.pcap",
+      "sha256": "879f6ca0dcf1b27efd403c1e9de4a06d1b3c80fecdec4431555729aac98f6f0d",
+      "packets": 593288,
+      "duration_seconds": 4620.152587,
+      "rule_alerts": 272,
+      "windows": 25738,
+      "flagged": 6
+    },
+    {
+      "capture": "syn",
+      "file": "DoS-SYN-stu.pcap",
+      "sha256": "956601e20a9b0345e78786f60636397cc11264c374bcea7bcb631a4c1d0fdf43",
+      "packets": 1545418,
+      "duration_seconds": 716.304921,
+      "rule_alerts": 12,
+      "windows": 6405,
+      "flagged": 4
+    },
+    {
+      "capture": "scan",
+      "file": "portScan-stu.pcap",
+      "sha256": "be323375e6631e48adc2d4346c7a0d06490be788c7a82cd1094c6b0321b6f44f",
+      "packets": 583766,
+      "duration_seconds": 1499.901786,
+      "rule_alerts": 147,
+      "windows": 15700,
+      "flagged": 34
+    },
+    {
+      "capture": "slowloris",
+      "file": "DoS-slowloris-stu.pcap",
+      "sha256": "43f2ebd411f4d280d0a63fe7c9347a4dc71655a4cf73332fcec4f1cc10a37f0f",
+      "packets": 549214,
+      "duration_seconds": 2219.713988,
+      "rule_alerts": 34,
+      "windows": 25666,
+      "flagged": 104
+    }
+  ],
+  "incidents": [
+    {
+      "capture": "arp",
+      "id": "arp-arp-149",
+      "attack": "ARP Spoofing",
+      "rules": true,
+      "model": false,
+      "matching_windows": 0
+    },
+    {
+      "capture": "arp",
+      "id": "arp-arp-179",
+      "attack": "ARP Spoofing",
+      "rules": false,
+      "model": false,
+      "matching_windows": 0
+    },
+    {
+      "capture": "dns",
+      "id": "dns-arp-158",
+      "attack": "ARP Spoofing",
+      "rules": false,
+      "model": false,
+      "matching_windows": 0
+    },
+    {
+      "capture": "dns",
+      "id": "dns-arp-177",
+      "attack": "ARP Spoofing",
+      "rules": true,
+      "model": false,
+      "matching_windows": 0
+    },
+    {
+      "capture": "dns",
+      "id": "dns-arp-223",
+      "attack": "ARP Spoofing",
+      "rules": true,
+      "model": false,
+      "matching_windows": 0
+    },
+    {
+      "capture": "dns",
+      "id": "dns-arp-28",
+      "attack": "ARP Spoofing",
+      "rules": false,
+      "model": false,
+      "matching_windows": 0
+    },
+    {
+      "capture": "dns",
+      "id": "dns-arp-29",
+      "attack": "ARP Spoofing",
+      "rules": true,
+      "model": false,
+      "matching_windows": 0
+    },
+    {
+      "capture": "dns",
+      "id": "dns-arp-4",
+      "attack": "ARP Spoofing",
+      "rules": false,
+      "model": false,
+      "matching_windows": 0
+    },
+    {
+      "capture": "dns",
+      "id": "dns-arp-49",
+      "attack": "ARP Spoofing",
+      "rules": true,
+      "model": false,
+      "matching_windows": 0
+    },
+    {
+      "capture": "dns",
+      "id": "dns-arp-72",
+      "attack": "ARP Spoofing",
+      "rules": true,
+      "model": false,
+      "matching_windows": 0
+    },
+    {
+      "capture": "dns",
+      "id": "dns-arp-92",
+      "attack": "ARP Spoofing",
+      "rules": true,
+      "model": false,
+      "matching_windows": 0
+    },
+    {
+      "capture": "dns",
+      "id": "dns-192.168.137.1-158",
+      "attack": "DNS Spoofing",
+      "rules": true,
+      "model": false,
+      "matching_windows": 0
+    },
+    {
+      "capture": "dns",
+      "id": "dns-192.168.137.1-28",
+      "attack": "DNS Spoofing",
+      "rules": true,
+      "model": false,
+      "matching_windows": 0
+    },
+    {
+      "capture": "dns",
+      "id": "dns-192.168.137.1-29",
+      "attack": "DNS Spoofing",
+      "rules": true,
+      "model": false,
+      "matching_windows": 0
+    },
+    {
+      "capture": "dns",
+      "id": "dns-192.168.137.1-92",
+      "attack": "DNS Spoofing",
+      "rules": true,
+      "model": false,
+      "matching_windows": 0
+    },
+    {
+      "capture": "dns",
+      "id": "dns-8.208.8.243-158",
+      "attack": "DNS Spoofing",
+      "rules": true,
+      "model": false,
+      "matching_windows": 0
+    },
+    {
+      "capture": "dns",
+      "id": "dns-8.208.8.243-28",
+      "attack": "DNS Spoofing",
+      "rules": true,
+      "model": false,
+      "matching_windows": 0
+    },
+    {
+      "capture": "dns",
+      "id": "dns-8.208.8.243-92",
+      "attack": "DNS Spoofing",
+      "rules": true,
+      "model": false,
+      "matching_windows": 0
+    },
+    {
+      "capture": "dns",
+      "id": "dns-8.8.4.4-49",
+      "attack": "DNS Spoofing",
+      "rules": true,
+      "model": false,
+      "matching_windows": 0
+    },
+    {
+      "capture": "dns",
+      "id": "dns-8.8.8.8-158",
+      "attack": "DNS Spoofing",
+      "rules": true,
+      "model": false,
+      "matching_windows": 0
+    },
+    {
+      "capture": "dns",
+      "id": "dns-8.8.8.8-28",
+      "attack": "DNS Spoofing",
+      "rules": true,
+      "model": false,
+      "matching_windows": 0
+    },
+    {
+      "capture": "dns",
+      "id": "dns-8.8.8.8-49",
+      "attack": "DNS Spoofing",
+      "rules": true,
+      "model": false,
+      "matching_windows": 0
+    },
+    {
+      "capture": "dns",
+      "id": "dns-8.8.8.8-92",
+      "attack": "DNS Spoofing",
+      "rules": true,
+      "model": false,
+      "matching_windows": 0
+    },
+    {
+      "capture": "syn",
+      "id": "syn-single-target",
+      "attack": "SYN Flood",
+      "rules": true,
+      "model": true,
+      "matching_windows": 4
+    },
+    {
+      "capture": "scan",
+      "id": "scan-tcp-1",
+      "attack": "Port Scan",
+      "rules": true,
+      "model": true,
+      "matching_windows": 4
+    },
+    {
+      "capture": "scan",
+      "id": "scan-tcp-2",
+      "attack": "Port Scan",
+      "rules": true,
+      "model": true,
+      "matching_windows": 5
+    },
+    {
+      "capture": "scan",
+      "id": "scan-udp",
+      "attack": "Port Scan",
+      "rules": true,
+      "model": false,
+      "matching_windows": 0
+    }
+  ],
+  "by_attack": {
+    "ARP Spoofing": {
+      "references": 11,
+      "rules": 7,
+      "model": 0,
+      "both": 0,
+      "combined": 7,
+      "model_only": 0
+    },
+    "DNS Spoofing": {
+      "references": 12,
+      "rules": 12,
+      "model": 0,
+      "both": 0,
+      "combined": 12,
+      "model_only": 0
+    },
+    "SYN Flood": {
+      "references": 1,
+      "rules": 1,
+      "model": 1,
+      "both": 1,
+      "combined": 1,
+      "model_only": 0
+    },
+    "Port Scan": {
+      "references": 3,
+      "rules": 3,
+      "model": 2,
+      "both": 2,
+      "combined": 3,
+      "model_only": 0
+    }
+  },
+  "overall": {
+    "references": 27,
+    "rules": 23,
+    "model": 3,
+    "both": 3,
+    "combined": 23,
+    "model_only": 0
+  },
+  "benign_test": {
+    "capture": "benign-2",
+    "file": "benign2.pcap",
+    "sha256": "4cca4fc889e199cbde4752964e9b8516d21d29a2ac10e2c9c0e9d842497ed922",
+    "packets": 103417,
+    "duration_seconds": 1798.936885,
+    "rule_alerts": 0,
+    "windows": 14753,
+    "flagged": 2,
+    "rule_alerts_per_hour": 0.0,
+    "flagged_per_hour": 4.002363873927683
+  }
+}
