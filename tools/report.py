@@ -39,6 +39,7 @@ def build_report(
     report_date=None,
     course_accuracy=None,
     dns_comparison=None,
+    slowloris_results=None,
 ):
     suite = json.loads(Path(suite_path).read_text())
     comparison = json.loads(Path(comparison_path).read_text())
@@ -233,7 +234,7 @@ def build_report(
     if course_summary:
         course = json.loads(Path(course_summary).read_text(encoding="utf-8"))
         story.extend(
-            [PageBreak(), Paragraph("Appendix D. University captures", styles["Heading1"])]
+            [PageBreak(), Paragraph("Appendix D. University capture baseline", styles["Heading1"])]
         )
         story.append(body(course["provenance"]))
         rows = [["Capture", "Packets", "Duration (s)", "Rule alert counts"]]
@@ -449,6 +450,29 @@ def build_report(
             )
         )
 
+    if slowloris_results:
+        result = json.loads(Path(slowloris_results).read_text(encoding="utf-8"))
+        rows = [["University capture", "Packets analyzed", "HTTP-1 alerts"]]
+        for capture in result["captures"]:
+            rows.append([capture["file"], f"{capture['packets']:,}", capture["http_alerts"]])
+        story.extend(
+            [
+                PageBreak(),
+                Paragraph("Appendix G. Slowloris course results", styles["Heading1"]),
+                body(
+                    "The analyzer reran all seven course files and verified their SHA-256 hashes."
+                ),
+                table(rows, [270, 115, 115]),
+                Spacer(1, 10),
+                body(
+                    "HTTP-1 groups simultaneous, incomplete plaintext HTTP request headers from a "
+                    "client to the same service. Alerts are rate-limited per group. These "
+                    "observations measure rule activity. Precision and recall require "
+                    "adjudicated alerts and labeled incidents."
+                ),
+            ]
+        )
+
     def decorate(canvas, document):
         canvas.saveState()
         canvas.setFont("Helvetica", 8)
@@ -486,6 +510,7 @@ def main():
         "course-benchmark",
         "course-accuracy",
         "dns-comparison",
+        "slowloris-results",
     ):
         parser.add_argument("--" + name, type=Path)
     parser.add_argument("--date", type=date.fromisoformat, help="report date in local timezone")
@@ -504,6 +529,7 @@ def main():
         args.date,
         args.course_accuracy,
         args.dns_comparison,
+        args.slowloris_results,
     )
     print(f"Created {args.out}")
 

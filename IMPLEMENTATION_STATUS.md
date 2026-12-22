@@ -35,7 +35,7 @@ labels and held-out validation remain pending.
 ## Deliverables
 
 README/configuration; requirements/architecture/plan/Git workflow; rule catalog,
-dataset workflow, limitations; report source and generated six-page PDF; tests,
+dataset workflow, limitations; report source and generated engineering PDF; tests,
 CI, benchmark and reference tools. Ignored outputs/ retains full synthetic
 per-capture exports. Small reports/evidence/ summaries are intentional project
 assets without payloads, secrets or course datasets.
@@ -53,6 +53,7 @@ Synthetic metrics do not fulfill these external evidence requirements.
 
 Optional X01 live monitoring has a local dashboard and a shared streaming parser.
 The stream, alert feed, stop control and export passed fixture-based integration
-checks. Physical-adapter capture remains unverified because Npcap is unavailable
-on the test machine. X02 Slowloris remains open. REQUIREMENTS.md maps each
+checks. A subsequent Windows Wi-Fi session with Npcap processed 638 packets and
+reported zero drops. Optional X02 detected Slowloris on the university capture.
+REQUIREMENTS.md maps each
 requirement to its implementation, tests, validation status and evidence.
