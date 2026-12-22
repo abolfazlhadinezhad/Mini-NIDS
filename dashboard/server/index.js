@@ -59,27 +59,23 @@ const fixed = [
   },
 ];
 for (const [id, name] of Object.entries(courseNames)) {
-  const directory = path.join(
-    root,
-    "outputs",
-    "course-final-2026-12-13",
-    "analysis",
-    id,
-  );
-  if (
-    ["stats.json", "alerts.csv", "timeseries.csv", "run.json"].every((file) =>
-      existsSync(path.join(directory, file)),
-    )
-  ) {
+  for (const run of ["course-dns-precision-final", "course-final-2026-12-13"]) {
+    const directory = path.join(root, "outputs", run, "analysis", id);
+    if (
+      !["stats.json", "alerts.csv", "timeseries.csv", "run.json"].every((file) =>
+        existsSync(path.join(directory, file)),
+      )
+    ) continue;
     const execution = await readJson(path.join(directory, "run.json"));
-    if (execution.status === "complete")
-      fixed.push({
-        id: `course-${id}`,
-        name,
-        source: "University capture",
-        status: "complete",
-        directory,
-      });
+    if (execution.status !== "complete") continue;
+    fixed.push({
+      id: `course-${id}`,
+      name,
+      source: "University capture",
+      status: "complete",
+      directory,
+    });
+    break;
   }
 }
 
@@ -234,6 +230,14 @@ app.get("/api/evaluation", async (_req, res) => {
   const file = path.join(root, "reports", "evidence", "course-accuracy.json");
   if (!existsSync(file)) {
     return res.status(404).json({ error: "Course evaluation results are not available." });
+  }
+  res.json(await readJson(file));
+});
+
+app.get("/api/evaluation/dns-comparison", async (_req, res) => {
+  const file = path.join(root, "reports", "evidence", "course-dns-comparison.json");
+  if (!existsSync(file)) {
+    return res.status(404).json({ error: "The DNS comparison is not available." });
   }
   res.json(await readJson(file));
 });
