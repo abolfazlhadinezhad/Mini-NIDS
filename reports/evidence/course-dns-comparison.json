@@ -1,0 +1,200 @@
+{
+  "reference_sha256": "ed8dc2d1a1ce2c5639a5e6cedf755768fe6fe8412c83a0f345dfcfbf962b12ae",
+  "packets": 3677637,
+  "captures": 7,
+  "dns": {
+    "before": {
+      "true_alerts": 175,
+      "false_alerts": 503,
+      "unreviewed_alerts": 0,
+      "true_positive_intervals": 10,
+      "false_negative_intervals": 2,
+      "emitted_alerts": 678,
+      "reference_intervals": 12,
+      "precision_alert_level": 0.2581120943952802,
+      "precision_reviewed": 0.2581120943952802,
+      "precision_lower_bound": 0.2581120943952802,
+      "precision_upper_bound": 0.2581120943952802,
+      "reviewed_alert_coverage": 1.0,
+      "recall_incident_level": 0.8333333333333334,
+      "median_detection_delay_seconds": 0.0
+    },
+    "after": {
+      "true_alerts": 240,
+      "false_alerts": 0,
+      "unreviewed_alerts": 0,
+      "true_positive_intervals": 12,
+      "false_negative_intervals": 0,
+      "emitted_alerts": 240,
+      "reference_intervals": 12,
+      "precision_alert_level": 1.0,
+      "precision_reviewed": 1.0,
+      "precision_lower_bound": 1.0,
+      "precision_upper_bound": 1.0,
+      "reviewed_alert_coverage": 1.0,
+      "recall_incident_level": 1.0,
+      "median_detection_delay_seconds": 0.0
+    }
+  },
+  "overall": {
+    "before": {
+      "true_alerts": 214,
+      "false_alerts": 630,
+      "unreviewed_alerts": 26,
+      "true_positive_intervals": 21,
+      "false_negative_intervals": 6,
+      "emitted_alerts": 870,
+      "reference_intervals": 27,
+      "precision_alert_level": null,
+      "precision_reviewed": 0.25355450236966826,
+      "precision_lower_bound": 0.24597701149425288,
+      "precision_upper_bound": 0.27586206896551724,
+      "reviewed_alert_coverage": 0.9701149425287356,
+      "recall_incident_level": 0.7777777777777778,
+      "median_detection_delay_seconds": 0.003348
+    },
+    "after": {
+      "true_alerts": 279,
+      "false_alerts": 127,
+      "unreviewed_alerts": 26,
+      "true_positive_intervals": 23,
+      "false_negative_intervals": 4,
+      "emitted_alerts": 432,
+      "reference_intervals": 27,
+      "precision_alert_level": null,
+      "precision_reviewed": 0.687192118226601,
+      "precision_lower_bound": 0.6458333333333334,
+      "precision_upper_bound": 0.7060185185185185,
+      "reviewed_alert_coverage": 0.9398148148148148,
+      "recall_incident_level": 0.8518518518518519,
+      "median_detection_delay_seconds": 0.0
+    }
+  },
+  "rules": [
+    {
+      "rule": "DNS-1",
+      "before": {
+        "true": 0,
+        "false": 0,
+        "unreviewed": 0
+      },
+      "after": {
+        "true": 0,
+        "false": 0,
+        "unreviewed": 0
+      }
+    },
+    {
+      "rule": "DNS-2",
+      "before": {
+        "true": 28,
+        "false": 496,
+        "unreviewed": 0
+      },
+      "after": {
+        "true": 60,
+        "false": 0,
+        "unreviewed": 0
+      }
+    },
+    {
+      "rule": "DNS-3",
+      "before": {
+        "true": 147,
+        "false": 7,
+        "unreviewed": 0
+      },
+      "after": {
+        "true": 180,
+        "false": 0,
+        "unreviewed": 0
+      }
+    }
+  ],
+  "incidents": [
+    {
+      "id": "dns-192.168.137.1-158",
+      "resolver": "192.168.137.1",
+      "client": "192.168.137.158",
+      "before_delay_seconds": 0.0,
+      "after_delay_seconds": 0.0
+    },
+    {
+      "id": "dns-192.168.137.1-28",
+      "resolver": "192.168.137.1",
+      "client": "192.168.137.28",
+      "before_delay_seconds": 0.0,
+      "after_delay_seconds": 0.0
+    },
+    {
+      "id": "dns-192.168.137.1-29",
+      "resolver": "192.168.137.1",
+      "client": "192.168.137.29",
+      "before_delay_seconds": 0.0,
+      "after_delay_seconds": 0.0
+    },
+    {
+      "id": "dns-192.168.137.1-92",
+      "resolver": "192.168.137.1",
+      "client": "192.168.137.92",
+      "before_delay_seconds": 0.0,
+      "after_delay_seconds": 0.0
+    },
+    {
+      "id": "dns-8.208.8.243-158",
+      "resolver": "8.208.8.243",
+      "client": "192.168.137.158",
+      "before_delay_seconds": null,
+      "after_delay_seconds": 0.0
+    },
+    {
+      "id": "dns-8.208.8.243-28",
+      "resolver": "8.208.8.243",
+      "client": "192.168.137.28",
+      "before_delay_seconds": null,
+      "after_delay_seconds": 0.0
+    },
+    {
+      "id": "dns-8.208.8.243-92",
+      "resolver": "8.208.8.243",
+      "client": "192.168.137.92",
+      "before_delay_seconds": 0.0,
+      "after_delay_seconds": 0.0
+    },
+    {
+      "id": "dns-8.8.4.4-49",
+      "resolver": "8.8.4.4",
+      "client": "192.168.137.49",
+      "before_delay_seconds": 0.096497,
+      "after_delay_seconds": 0.0
+    },
+    {
+      "id": "dns-8.8.8.8-158",
+      "resolver": "8.8.8.8",
+      "client": "192.168.137.158",
+      "before_delay_seconds": 0.0,
+      "after_delay_seconds": 0.0
+    },
+    {
+      "id": "dns-8.8.8.8-28",
+      "resolver": "8.8.8.8",
+      "client": "192.168.137.28",
+      "before_delay_seconds": 0.0,
+      "after_delay_seconds": 0.0
+    },
+    {
+      "id": "dns-8.8.8.8-49",
+      "resolver": "8.8.8.8",
+      "client": "192.168.137.49",
+      "before_delay_seconds": 0.0,
+      "after_delay_seconds": 0.0
+    },
+    {
+      "id": "dns-8.8.8.8-92",
+      "resolver": "8.8.8.8",
+      "client": "192.168.137.92",
+      "before_delay_seconds": 0.0,
+      "after_delay_seconds": 0.0
+    }
+  ]
+}
