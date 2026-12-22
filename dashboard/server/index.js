@@ -230,6 +230,14 @@ app.get("/api/runs/:id/report", findRun, requireComplete, async (req, res) => {
   await writeReport(res, req.run, overview, getFilters(req.query));
 });
 
+app.get("/api/evaluation", async (_req, res) => {
+  const file = path.join(root, "reports", "evidence", "course-accuracy.json");
+  if (!existsSync(file)) {
+    return res.status(404).json({ error: "Course evaluation results are not available." });
+  }
+  res.json(await readJson(file));
+});
+
 app.use("/api", (_req, res) =>
   res.status(404).json({ error: "API route not found." }),
 );

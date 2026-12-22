@@ -2,8 +2,9 @@
 
 Original validation date: 2026-11-26. University-capture update: 2026-12-13.
 The historical synthetic results below are preserved; current real-capture
-analysis and independent checks are in COURSE_DATASET.md. Incident accuracy
-evaluation remains pending independent labels. Machine-readable summaries are in
+analysis and independent checks are in COURSE_DATASET.md. The subsequent
+packet-reviewed incident accuracy results are in [COURSE_ACCURACY.md](COURSE_ACCURACY.md).
+Machine-readable summaries are in
 reports/evidence/. Raw generated captures and full per-capture outputs remain
 under ignored outputs/.
 
