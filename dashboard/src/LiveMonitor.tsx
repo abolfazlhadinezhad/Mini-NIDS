@@ -16,6 +16,7 @@ type Adapter = { id: string; label: string };
 type InterfaceList = { interfaces: Adapter[]; error: string | null };
 type Progress = {
   anomalies?: number;
+  hybridWindows?: number;
   packets: number;
   wireBytes: number;
   alerts: number;
@@ -272,7 +273,8 @@ export function LiveMonitor({
           <div>
             <h2>Traffic rate</h2>
             {progress?.anomalies != null && (
-              <p>Isolation Forest flagged {fmt(progress.anomalies)} completed windows.</p>
+              <p>Isolation Forest flagged {fmt(progress.anomalies)} completed windows.
+                {progress.hybridWindows != null && ` Hybrid selected ${fmt(progress.hybridWindows)} windows in total.`}</p>
             )}
             <p>
               {session

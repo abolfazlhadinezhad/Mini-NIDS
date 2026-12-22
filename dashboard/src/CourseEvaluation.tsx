@@ -541,8 +541,9 @@ function FalseAlertReview({ data }: { data: Evaluation }) {
   );
 }
 
-export function CourseEvaluation({ openSlowlorisAlerts }: {
+export function CourseEvaluation({ openSlowlorisAlerts, openHybrid }: {
   openSlowlorisAlerts: (runId: string, rule: string) => void;
+  openHybrid: () => void;
 }) {
   const [data, setData] = useState<Evaluation | null>(null);
   const [error, setError] = useState("");
@@ -560,7 +561,8 @@ export function CourseEvaluation({ openSlowlorisAlerts }: {
       <section className="page-heading">
         <div>
           <h1>Course evaluation</h1>
-          <p>Detection accuracy on the university-provided network captures.</p>
+          <p>Historical rule evaluation before Hybrid V2.</p>
+          <button className="forest-link" onClick={openHybrid}>View current Hybrid V2 results →</button>
         </div>
         {data && (
           <a

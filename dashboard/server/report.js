@@ -6,14 +6,14 @@ const accent = "#176d73";
 const number = (value) => Number(value ?? 0).toLocaleString("en-US");
 
 function comparisonPage(doc, comparison) {
-  const { model, overall, captures, by_attack, benign_test: benign } = comparison;
+  const { model, overall, captures, by_attack, benign_test: benign, before, rule_metrics: metrics } = comparison;
   doc.x = 42;
   doc.y = 42;
   doc.font("Helvetica-Bold").fontSize(11).fillColor(accent)
     .text("MINI-NIDS / UNIVERSITY CAPTURES");
-  doc.moveDown(0.5).fillColor(ink).fontSize(23).text("Rules and Isolation Forest");
+  doc.moveDown(0.5).fillColor(ink).fontSize(23).text("Hybrid detection  /  V1 to V2");
   doc.moveDown(0.4).font("Helvetica").fontSize(11).text(
-    `Of ${overall.references} reviewed incidents, rules detected ${overall.rules}. Flagged windows overlapped ${overall.model} incidents, including ${overall.model_only} additional incidents missed by rules.`,
+    `Combined coverage rose from ${before.overall.combined} to ${overall.combined} of ${overall.references} reviewed incidents. ARP-2 detected ${overall.arp_recovered} previously missed incidents. The V2 model overlapped ${overall.model} incidents, adding ${overall.model_only} beyond the updated rules.`,
     { lineGap: 3 },
   );
   function row(values, widths, heading = false) {
@@ -32,29 +32,31 @@ function comparisonPage(doc, comparison) {
     doc.y = y + 22;
   }
   doc.moveDown();
-  const incidentColumns = [150, 90, 75, 90, 105];
-  row(["Attack family", "Reviewed", "Rules", "Model", "Either"], incidentColumns, true);
+  const incidentColumns = [120, 60, 110, 110, 110];
+  row(["Attack family", "Total", "Model V1 / V2", "Rules V1 / V2", "Union V1 / V2"], incidentColumns, true);
   for (const [family, item] of [...Object.entries(by_attack), ["Overall", overall]]) {
-    row([family, item.references, item.rules, item.model, item.combined], incidentColumns);
+    const old = family === "Overall" ? before.overall : before.by_attack[family];
+    row([family, item.references, ...["model", "rules", "combined"].map(k => old[k] + " / " + item[k])], incidentColumns);
   }
   doc.moveDown().font("Helvetica-Bold").fontSize(14).text("Review workload by capture");
   doc.moveDown(0.5);
-  const captureColumns = [195, 95, 110, 110];
-  row(["Capture", "Rule alerts", "Windows", "Flagged"], captureColumns, true);
+  const captureColumns = [175, 115, 100, 120];
+  row(["Capture", "Alerts V1 / V2", "Windows", "Flags V1 / V2"], captureColumns, true);
   for (const item of captures) {
-    row([item.file, number(item.rule_alerts), number(item.windows), number(item.flagged)], captureColumns);
+    row([item.file, number(item.previous_rule_alerts) + " / " + number(item.rule_alerts),
+      number(item.windows), number(item.previous_flagged) + " / " + number(item.flagged)], captureColumns);
   }
-  doc.moveDown().font("Helvetica-Bold").fontSize(14).text("Benign traffic test");
+  doc.moveDown().font("Helvetica-Bold").fontSize(14).text("What the comparison measures");
   doc.moveDown(0.4).font("Helvetica").fontSize(10.5).text(
-    `${benign.file} covered ${(benign.duration_seconds / 60).toFixed(2)} minutes. Rules emitted ${benign.rule_alerts} alerts. The model flagged ${benign.flagged} of ${number(benign.windows)} windows, equivalent to ${benign.flagged_per_hour.toFixed(2)} per hour.`,
+    `Of ${metrics.emitted_alerts} V2 rule alerts, ${metrics.true_alerts} matched reviewed attacks, ${metrics.false_alerts} were false and ${metrics.unreviewed_alerts} remain unreviewed. Precision on reviewed alerts was ${(100 * metrics.precision_reviewed).toFixed(1)}%. In ${(benign.duration_seconds / 60).toFixed(2)} minutes of benign2, rules emitted ${benign.rule_alerts} alerts and the model flagged ${benign.flagged} windows.`,
     { lineGap: 3 },
   );
   doc.moveDown().text(
-    `The first ${number(model.fit_windows)} windows of benign1 trained ${model.trees} trees. The next ${number(model.calibration_windows)} calibrated the cutoff at ${model.threshold.toFixed(5)}. Each window covers up to ${model.window_seconds} seconds per directional endpoint pair, protocol and VLAN.`,
+    `Model flags require review. We count overlap by time, endpoints and protocol, without assigning an attack type. The original rules plus V2 flags span ${overall.old_rules_v2} incidents. Only four families have partial labels. Slowloris contributes workload counts only.`,
     { lineGap: 3 },
   );
   doc.moveDown().fillColor("#536878").text(
-    "Model coverage measures overlap by time, endpoints and protocol. A flagged window requires review. The university references cover four attack families. Slowloris contributes workload counts only.",
+    `Isolation Forest V2 uses ${model.features.length} features over ${model.window_seconds}-second windows. The first ${number(model.fit_windows)} windows of benign1 trained ${model.trees} trees. The next ${number(model.calibration_windows)} informed protocol cutoffs. Earlier misses and benign2 results influenced development. An independent test requires fresh captures.`,
     { lineGap: 3 },
   );
 }
@@ -256,15 +258,19 @@ export async function writeReport(response, run, overview, filters, comparison) 
   }
   if (windows) {
     const { summary, items } = windows;
+    const decisions = summary.decisions;
+    const note = decisions
+      ? `Hybrid V2 uses protocol cutoffs. Rule only: ${number(decisions.rule)}. Model only: ${number(decisions.review)}. Both: ${number(decisions.corroborated)}.`
+      : `The score cutoff was ${summary.threshold.toFixed(5)}.`;
     doc.addPage().font("Helvetica-Bold").fontSize(20).fillColor(ink)
       .text("Network anomalies", 42, 42);
     doc.moveDown(0.6).font("Helvetica").fontSize(11)
-      .text(`Isolation Forest flagged ${number(summary.flagged)} of ${number(summary.windows)} windows across this capture. The score cutoff was ${summary.threshold.toFixed(5)}. Rule filters apply to the alert list only.`);
+      .text(`Isolation Forest flagged ${number(summary.flagged)} of ${number(summary.windows)} windows across this capture. ${note} Rule filters apply to the alert list only.`);
     if (items.length) doc.moveDown().text(`First ${items.length} flagged windows in UTC`);
     for (const item of items) {
       const start = new Date(Number(item.start) * 1000).toISOString().slice(0, 19).replace("T", " ");
       doc.moveDown().font("Helvetica-Bold").fillColor(accent).fontSize(10)
-        .text(`${start}   |   ${item.protocol}   |   Score ${Number(item.score).toFixed(5)}`);
+        .text(`${start}   |   ${item.protocol}   |   Score ${Number(item.score).toFixed(5)}   |   Cutoff ${Number(item.threshold ?? summary.threshold).toFixed(5)}`);
       doc.font("Helvetica").fillColor(ink).text(
         `${item.src}  >  ${item.dst}    |    ${number(item.packets)} packets    |    ${number(item.wire_bytes)} bytes`,
       );

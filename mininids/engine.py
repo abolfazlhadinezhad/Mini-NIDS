@@ -1,10 +1,11 @@
 """Shared single-pass pipeline; input and output adapters own file handles."""
 
-from .anomaly import AnomalyDetector
+from .anomaly import AnomalyDetector, Windows
 from .config import Config
 from .output import AlertSink
 from .protocols import parse_packet
 from .rules.arp import ARPRule
+from .rules.arp_history import ARPHistory
 from .rules.dns import DNSRule
 from .rules.scan import ScanRule
 from .rules.slowloris import SlowlorisRule
@@ -14,16 +15,25 @@ from .stats import Statistics
 
 
 class Engine:
-    def __init__(self, outputs, config=None, *, on_alert=None):
+    def __init__(self, outputs, config=None, *, on_alert=None, on_window=None):
         self.config = config or Config()
         self.outputs = outputs
         self.stats = Statistics(outputs)
-        self.anomaly = AnomalyDetector(outputs)
-        self.alerts = AlertSink(self.config, outputs, on_alert=on_alert)
+        self.anomaly = AnomalyDetector(outputs) if on_window is None else None
+        self.windows = Windows(self.anomaly.evaluate if self.anomaly else on_window)
+        self.packet_rules = set()
+
+        def record_alert(alert, timestamp_ns):
+            self.packet_rules.add(alert["rule_id"])
+            if on_alert:
+                on_alert(alert, timestamp_ns)
+
+        self.alerts = AlertSink(self.config, outputs, on_alert=record_alert)
         self.slowloris_rule = SlowlorisRule(self.config, self.alerts.emit)
         self.flows = FlowTable(self.config, outputs.flow)
         self.arps, self.dns = ARPTable(self.config), DNSTable(self.config)
         self.arp_rule = ARPRule(self.config, self.alerts.emit)
+        self.arp_history = ARPHistory(self.config, self.alerts.emit)
         self.scan_rule = ScanRule(self.config, self.alerts.emit)
         self.syn_rule = SYNRule(self.config, self.alerts.emit)
         self.dns_rule = DNSRule(self.config, self.alerts.emit, self.arps)
@@ -33,6 +43,9 @@ class Engine:
             "arp_requests": self.arps.requests,
             "dns_transactions": self.dns.table,
             "arp_conflicts": self.arp_rule.conflicts,
+            "arp_history": self.arp_history.history.mappings,
+            "arp_history_requests": self.arp_history.history.requests,
+            "arp_episodes": self.arp_history.episodes,
             "scan_windows": self.scan_rule.probes,
             "syn_windows": self.syn_rule.destinations,
             "http_request_headers": self.slowloris_rule.requests,
@@ -56,8 +69,9 @@ class Engine:
                 table.expire(now)
             self.last_cleanup = now
         packet = parse_packet(record)
+        self.packet_rules.clear()
         self.stats.observe(packet, self.watermark_ns)
-        self.anomaly.windows.observe(packet)
+        window = self.windows.observe(packet)
         if not packet.malformed:
             event = self.flows.update(packet, now)
             previous, requested = self.arps.observe(packet, now)
@@ -65,10 +79,15 @@ class Engine:
                 self.dns_rule.observe_arp(packet, now, previous, requested)
             tx = self.dns.observe(packet, now)
             self.arp_rule.process(packet, now, previous, requested)
+            observation = None
+            if packet.arp:
+                observation = self.arp_history.observe(packet, now, "ARP-1" in self.packet_rules)
             self.scan_rule.process(packet, now, event)
             self.syn_rule.process(packet, now, event)
-            self.slowloris_rule.process(packet, now, event)
-            self.dns_rule.process(packet, now, tx)
+            incomplete_http = self.slowloris_rule.process(packet, now, event)
+            dns_changed = self.dns_rule.process(packet, now, tx)
+            if window:
+                window.enrich(event, observation, incomplete_http, dns_changed, self.packet_rules)
             if packet.dns:
                 self.outputs.dns_packet(packet, tx)
         return packet
@@ -80,7 +99,9 @@ class Engine:
         for table in self.tables.values():
             table.close()
         summary = self.stats.summary()
-        summary["anomaly"] = self.anomaly.finish()
+        self.windows.flush()
+        if self.anomaly:
+            summary["anomaly"] = self.anomaly.summary(self.windows)
         summary["alerts_emitted"] = dict(self.alerts.emitted)
         summary["rule_matches"] = dict(self.alerts.matches)
         summary["scan_item_capacity_evictions"] = self.scan_rule.item_evictions

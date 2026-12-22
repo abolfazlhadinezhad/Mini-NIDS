@@ -1,4 +1,7 @@
-# Isolation Forest and rule coverage
+# V1 Isolation Forest and rule coverage
+
+These are historical results. Run the reproduction commands with revision
+`2ba17b7`. For the current implementation see [Hybrid V2](COURSE_HYBRID.md).
 
 All seven course files were analyzed with the packaged model and current rules.
 Their 3,677,637 packets produced 110,030 directional windows, 153 model flags

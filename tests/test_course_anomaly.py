@@ -1,4 +1,7 @@
+import pytest
+
 from tools.course_anomaly import counts, overlaps
+from tools.course_hybrid import check_decisions
 
 
 def test_overlap_needs_matching_endpoints_protocol_and_reference_time():
@@ -37,3 +40,17 @@ def test_combined_coverage_counts_unique_incidents():
         "combined": 3,
         "model_only": 1,
     }
+
+
+def test_hybrid_audit_rejects_mismatched_flag_and_missing_evidence(tmp_path):
+    header = "protocol,threshold,score"
+    model = {"threshold": 0.8, "protocol_thresholds": {"ARP": 0.6}, "decisions": {"review": 1}}
+    (tmp_path / "anomalies.csv").write_text(header + "\nARP,0.6,0.7\n")
+    hybrid = tmp_path / "hybrid.csv"
+    valid = header + ",decision,rules,model_flag\nARP,0.6,0.7,review,,1\n"
+    hybrid.write_text(valid)
+    assert check_decisions(tmp_path, model) == {"review": 1}
+    for broken in (valid.replace("review", "rule"), valid.replace("0.7", "0.8"), header + "\n"):
+        hybrid.write_text(broken)
+        with pytest.raises(ValueError):
+            check_decisions(tmp_path, model)

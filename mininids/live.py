@@ -53,6 +53,7 @@ def analyze_stream(source, directory, emit, stop_requested, config=None):
                     "wireBytes": engine.stats.wire_sum,
                     "alerts": sum(engine.alerts.emitted.values()),
                     "anomalies": engine.anomaly.flagged,
+                    "hybridWindows": sum(engine.anomaly.decisions.values()),
                     "packetsPerSecond": (packets - last_packets) / max(0.001, now - last_progress),
                     "elapsedSeconds": now - started,
                 },

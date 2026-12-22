@@ -12,6 +12,11 @@ type Incident = {
   rules: boolean;
   model: boolean;
   matching_windows: number;
+  previous_rules: boolean;
+  previous_model: boolean;
+  first_alert: string | null;
+  arp_history: boolean;
+  recovered: boolean;
 };
 type Coverage = {
   references: number;
@@ -26,16 +31,22 @@ type Capture = {
   windows: number;
   flagged: number;
   rule_alerts: number;
+  previous_flagged: number;
+  previous_rule_alerts: number;
 };
 type Comparison = {
   incidents: Incident[];
-  overall: Coverage;
+  overall: Coverage & { recovered: number; old_rules_v2: number; arp_recovered: number };
   by_attack: Record<string, Coverage>;
+  before: { overall: Coverage; by_attack: Record<string, Coverage> };
+  rule_metrics: { emitted_alerts: number; false_alerts: number; unreviewed_alerts: number; precision_reviewed: number };
   model: {
     trees: number;
     fit_windows: number;
     calibration_windows: number;
     threshold: number;
+    protocol_thresholds: Record<string, number>;
+    features: string[];
     quantile: number;
   };
   captures: Capture[];
@@ -49,102 +60,112 @@ type WindowPage = {
     threshold: number;
     late_packets: number;
     overflow_packets: number;
+    decisions?: Record<string, number>;
   } | null;
   items: WindowRow[];
   total: number;
   limit: number;
 };
 
-const methods = [
-  ["rules", "Rules"],
-  ["model", "Isolation Forest"],
-  ["combined", "Either method"],
-] as const;
-
 function ComparisonPanel({ data }: { data: Comparison }) {
-  const { model, overall, incidents, benign_test: test } = data;
+  const { model, overall, incidents, before, rule_metrics: metrics } = data;
+  const test = data.captures.find((item) => item.capture === data.benign_test.capture)!;
   const [detail, setDetail] = useState<Incident>();
+  const methods: [string, string, number, (i: Incident) => boolean][] = [
+    ["Model V1", "model", before.overall.model, i => i.previous_model],
+    ["Model V2", "model", overall.model, i => i.model],
+    ["Rules V1", "rules", before.overall.rules, i => i.previous_rules],
+    ["Rules + ARP-2", "rules", overall.rules, i => i.rules],
+    ["Combined V1", "combined", before.overall.combined, i => i.previous_model || i.previous_rules],
+    ["Hybrid V2", "combined", overall.combined, i => i.model || i.rules],
+  ];
   return (
     <section className="panel forest-comparison">
       <div className="panel-heading">
         <div>
-          <h2>Coverage of {overall.references} reviewed incidents</h2>
-          <p>Each column is one incident. Select a square to see the evidence.</p>
+          <h2>Reviewed incidents · {before.overall.combined} → {overall.combined} of {overall.references}</h2>
+          <p>Each column is one incident. Select a square to inspect the match. Outlines mark newly covered incidents.</p>
         </div>
       </div>
       <div className="forest-matrix">
-        {methods.map(([key, label]) => (
-          <div className={`forest-row forest-${key}`} key={key}>
+        {methods.map(([label, kind, total, match]) => (
+          <div className={`forest-row forest-${kind}`} key={label}>
             <strong>{label}</strong>
             <div className="forest-cells">
               {incidents.map((incident) => {
-                const hit = key === "combined"
-                  ? incident.rules || incident.model
-                  : incident[key];
-                const description = `${incident.attack} · ${incident.id} · ${label} · ${hit ? "Covered" : "Missed"}`;
+                const hit = match(incident);
+                const recovered = incident.recovered && label === "Hybrid V2";
+                const description = `${incident.attack} · ${incident.id} · ${label} · ${hit ? "Covered" : "Missed"}${recovered ? " · Newly covered" : ""}`;
                 return (
-                  <button
-                    key={incident.id}
-                    className={hit ? "covered" : ""}
-                    aria-label={description}
-                    title={description}
-                    onClick={() => setDetail(incident)}
-                  />
+                  <button key={incident.id}
+                    className={recovered ? "covered recovered" : hit ? "covered" : ""}
+                    aria-label={description} title={description}
+                    onClick={() => setDetail(incident)} />
                 );
               })}
             </div>
-            <span>{overall[key]} / {overall.references}</span>
-            <strong>{percent(overall[key] / overall.references)}</strong>
+            <span>{total} / {overall.references}</span>
+            <strong>{percent(total / overall.references)}</strong>
           </div>
         ))}
       </div>
       <div className="forest-findings">
         <div>
-          <strong>{overall.model_only} additional incidents</strong>
-          <p>Flagged windows overlapped {overall.model} reviewed incidents.
-            Rules already covered {overall.model - overall.model_only} of them.</p>
+          <strong>ARP-2 detected {overall.arp_recovered} previously missed incidents</strong>
+          <p>With the original rules, V2 model flags would cover {overall.old_rules_v2} of {overall.references} for review.
+            After ARP-2, the model adds {overall.model_only} unique incidents.</p>
         </div>
         <div>
-          <strong>{test.flagged} flagged windows in benign traffic</strong>
-          <p>{test.file} · {(test.duration_seconds / 60).toFixed(1)} min ·{" "}
-            {test.flagged_per_hour.toFixed(1)} windows/hour · {test.rule_alerts} rule alerts</p>
+          <strong>{test.previous_flagged} → {test.flagged} flags on {test.file}</strong>
+          <p>{fmt(test.windows)} windows in {(data.benign_test.duration_seconds / 60).toFixed(1)} minutes · {test.rule_alerts} rule alerts.
+            Model flags indicate unusual activity and need review.</p>
         </div>
       </div>
+      <p className="forest-note">
+        Of {metrics.emitted_alerts} V2 rule alerts, {metrics.false_alerts} were false and {metrics.unreviewed_alerts} remain unreviewed.
+        Precision among reviewed alerts was {percent(metrics.precision_reviewed)}.
+        Incident coverage measures recall on partial labels. Slowloris has no reviewed intervals.
+      </p>
       <details>
         <summary>Coverage by attack family and evaluation method</summary>
         <div className="table-scroll">
           <table>
             <thead>
-              <tr><th>Family</th><th>Reviewed</th><th>Rules</th><th>Model</th><th>Either</th></tr>
+              <tr><th>Family</th><th>Reviewed</th><th>Model V1 → V2</th><th>Rules V1 → V2</th><th>Combined V1 → V2</th></tr>
             </thead>
             <tbody>
               {Object.entries(data.by_attack).map(([name, row]) => (
                 <tr key={name}>
-                  <td>{name}</td><td>{row.references}</td><td>{row.rules}</td>
-                  <td>{row.model}</td><td>{row.combined}</td>
+                  <td>{name}</td><td>{row.references}</td>
+                  {(["model", "rules", "combined"] as const).map(key => (
+                    <td key={key}>{before.by_attack[name][key]} → {row[key]}</td>
+                  ))}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
         <p className="forest-note">
-          We trained {model.trees} trees on {fmt(model.fit_windows)} windows from
-          benign1 and calibrated the {percent(model.quantile)} cutoff on the next{" "}
-          {fmt(model.calibration_windows)} windows. The model flags scores above{" "}
-          {model.threshold.toFixed(5)}. We reserved benign2 for testing.
+          {model.trees} trees use {model.features.length} features. The first {fmt(model.fit_windows)} windows of
+          benign1 trained the forest. The next {fmt(model.calibration_windows)} provided calibration scores.
+          Protocol cutoffs use the higher {percent(model.quantile)} quantile of the two periods when both have at least 256 windows.
+          {" "}{Object.entries(model.protocol_thresholds).map(([key, value]) => key + " " + value.toFixed(5)).join(" · ")}
+          {" · "}Fallback {model.threshold.toFixed(5)}.
         </p>
         <p className="forest-note">
-          Overlap requires matching endpoints, protocol and time. A window can
-          coincide with an incident without identifying the attack. Slowloris
-          has no reviewed reference intervals.
+          Model overlap requires matching endpoints, protocol and time. It does not identify an attack type.
+          Earlier misses and benign2 results informed development. An independent test would require new traffic.
         </p>
       </details>
       {detail && (
         <Modal title={detail.attack} onClose={() => setDetail(undefined)}>
-          <p className="muted">{detail.id}</p>
+          <p className="muted">{detail.id}{detail.recovered && " · Newly covered"}</p>
           <dl className="detail-grid">
-            <div><dt>Rule detection</dt><dd>{detail.rules ? "Detected" : "Missed"}</dd></div>
-            <div><dt>Model overlap</dt><dd>{detail.matching_windows} windows</dd></div>
+            <div><dt>Rules V1</dt><dd>{detail.previous_rules ? "Detected" : "Missed"}</dd></div>
+            <div><dt>Rules V2</dt><dd>{detail.arp_history ? "Detected by ARP-2" : detail.rules ? "Detected" : "Missed"}</dd></div>
+            <div><dt>Model overlap V1</dt><dd>{detail.previous_model ? "Yes" : "No"}</dd></div>
+            <div><dt>Model overlap V2</dt><dd>{detail.matching_windows} windows</dd></div>
+            {detail.first_alert && <div><dt>First rule alert (UTC)</dt><dd>{utc(detail.first_alert)}</dd></div>}
           </dl>
         </Modal>
       )}
@@ -153,6 +174,7 @@ function ComparisonPanel({ data }: { data: Comparison }) {
 }
 
 function WindowExplorer({ run }: { run: Run }) {
+  const [mode, setMode] = useState("hybrid");
   const [result, setResult] = useState<WindowPage>();
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -162,7 +184,7 @@ function WindowExplorer({ run }: { run: Run }) {
     const controller = new AbortController();
     setResult(undefined);
     setError("");
-    const params = new URLSearchParams({ page: String(page), search });
+    const params = new URLSearchParams({ page: String(page), search, mode });
     const timer = window.setTimeout(() => {
       api<WindowPage>(`/api/runs/${run.id}/anomalies?${params}`, { signal: controller.signal })
         .then(setResult)
@@ -174,7 +196,7 @@ function WindowExplorer({ run }: { run: Run }) {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [run.id, page, search]);
+  }, [run.id, page, search, mode]);
 
   if (error) return <p className="error-message" role="alert">{error}</p>;
   if (result && !result.summary) {
@@ -187,16 +209,28 @@ function WindowExplorer({ run }: { run: Run }) {
         <div aria-live="polite">
           {summary && (
             <>
-              <strong>{fmt(summary.flagged)} of {fmt(summary.windows)} windows flagged</strong>
-              <p>Score above {summary.threshold.toFixed(5)} · 30-second UTC windows</p>
+              <strong>Model flagged {fmt(summary.flagged)} of {fmt(summary.windows)} windows</strong>
+              <p>{summary.decisions
+                ? `${fmt(summary.decisions.rule ?? 0)} rule only · ${fmt(summary.decisions.corroborated ?? 0)} both · ${fmt(summary.decisions.review ?? 0)} model only`
+                : `V1 cutoff ${summary.threshold.toFixed(5)}`} · 30-second windows</p>
             </>
           )}
         </div>
+        {summary?.decisions && (
+          <select aria-label="Window source" value={mode} onChange={(event) => {
+            setMode(event.target.value);
+            setPage(1);
+            setSearch("");
+          }}>
+            <option value="hybrid">Hybrid decisions</option>
+            <option value="model">Model flags only</option>
+          </select>
+        )}
         <label className="search-input">
           <Search size={16} />
           <input
-            aria-label="Search anomalies by address or protocol"
-            placeholder="Address or protocol"
+            aria-label="Search windows by address, protocol, decision or rule"
+            placeholder={mode === "hybrid" && summary?.decisions ? "Address, protocol or rule" : "Address or protocol"}
             value={search}
             onChange={(event) => {
               setSearch(event.target.value);
@@ -216,7 +250,7 @@ function WindowExplorer({ run }: { run: Run }) {
           <thead>
             <tr>
               <th>Start (UTC)</th><th>Protocol</th><th>Source</th>
-              <th>Destination</th><th>Score</th><th>Details</th>
+              <th>Destination</th><th>Decision</th><th>Score / cutoff</th><th>Details</th>
             </tr>
           </thead>
           <tbody>
@@ -224,7 +258,9 @@ function WindowExplorer({ run }: { run: Run }) {
               <tr key={index}>
                 <td className="timestamp">{utc(item.start).slice(0, 19)}</td>
                 <td>{item.protocol}</td><td>{item.src}</td><td>{item.dst}</td>
-                <td><strong>{Number(item.score).toFixed(5)}</strong></td>
+                <td>{!item.decision ? "Model flag" : item.decision === "corroborated" ? "Both" : item.decision === "rule" ? "Rule" : "Review"}
+                  {item.rules && <div className="muted">{item.rules}</div>}</td>
+                <td><strong>{Number(item.score).toFixed(5)}</strong> / {Number(item.threshold ?? summary?.threshold).toFixed(5)}</td>
                 <td>
                   <button className="icon-button details-button"
                     aria-label={`Inspect ${item.protocol} window from ${item.src}`}
@@ -235,8 +271,8 @@ function WindowExplorer({ run }: { run: Run }) {
               </tr>
             ))}
             {!result?.items.length && (
-              <tr><td className="table-empty" colSpan={6}>
-                {!result ? "Loading…" : search ? "No matching windows." : "No windows crossed the cutoff."}
+              <tr><td className="table-empty" colSpan={7}>
+                {!result ? "Loading…" : search ? "No matching windows." : "No windows to review."}
               </td></tr>
             )}
           </tbody>
@@ -259,12 +295,14 @@ function WindowExplorer({ run }: { run: Run }) {
         </div>
       )}
       {detail && (
-        <Modal title="Anomaly evidence" onClose={() => setDetail(undefined)}>
+        <Modal title="Window evidence" onClose={() => setDetail(undefined)}>
           <strong>{detail.src} → {detail.dst} · {detail.protocol}</strong>
           <p className="muted">{utc(detail.start)} UTC · VLAN {detail.vlan || "untagged"}</p>
           <dl className="detail-grid">
             {[
               ["Anomaly score", Number(detail.score).toFixed(6)],
+              ["Score cutoff", Number(detail.threshold ?? summary?.threshold).toFixed(6)],
+              ...(detail.decision ? [["Decision", detail.decision], ["Rules", detail.rules || "None"]] : []),
               ["Packets", fmt(Number(detail.packets))],
               ["Traffic", bytesLabel(Number(detail.wire_bytes))],
               ["Mean packet size", bytesLabel(Number(detail.mean_size))],
@@ -272,6 +310,16 @@ function WindowExplorer({ run }: { run: Run }) {
               ["Destination ports", detail.destination_ports],
               ["SYN attempts", detail.syn_attempts], ["Resets", detail.resets],
               ["DNS responses", detail.dns_responses], ["ARP replies", detail.arp_replies],
+              ...(detail.threshold ? [
+                ["Mean gap (ms)", Number(detail.mean_gap_ms).toFixed(2)],
+                ["Max flow age (ms)", Number(detail.max_flow_age_ms).toFixed(2)],
+                ["Handshakes", detail.handshakes], ["Completion ratio", percent(Number(detail.completion_ratio))],
+                ["Partial HTTP segments", detail.incomplete_http_segments],
+                ["DNS answer changes", detail.dns_answer_changes],
+                ["Unsolicited replies", detail.unsolicited_replies], ["MAC changes", detail.mac_changes],
+                ["Mapping observations", detail.max_mapping_observations],
+                ["Conflicts in 60s", detail.max_conflicts_60s],
+              ] : []),
             ].map(([label, value]) => (
               <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
             ))}
@@ -294,7 +342,10 @@ export function AnomalyDetection({ runs, selected, selectRun }: {
   useEffect(() => {
     const controller = new AbortController();
     api<Comparison>("/api/evaluation/anomaly", { signal: controller.signal })
-      .then(setComparison)
+      .then((result) => {
+        if (!result.before) throw new Error("This server has V1 results. Restart the dashboard server to load Hybrid V2.");
+        setComparison(result);
+      })
       .catch((failure) => {
         if (!controller.signal.aborted) setError(failure.message);
       });
@@ -304,8 +355,8 @@ export function AnomalyDetection({ runs, selected, selectRun }: {
     <main id="anomalies" className="content forest">
       <section className="page-heading">
         <div>
-          <h1>Anomaly detection</h1>
-          <p>Isolation Forest and rule results on the university captures.</p>
+          <h1>Hybrid detection</h1>
+          <p>Isolation Forest and rule results before and after the V2 update.</p>
         </div>
         {comparison && (
           <a className="secondary-button" href="/api/evaluation/anomaly/report" download>
@@ -318,7 +369,7 @@ export function AnomalyDetection({ runs, selected, selectRun }: {
         : !error && <p role="status">Loading comparison…</p>}
       <section className="panel" id="flagged-windows">
         <div className="panel-heading">
-          <h2>Flagged windows</h2>
+          <h2>Window explorer</h2>
           <select aria-label="Capture for anomaly review" value={selected}
             onChange={(event) => selectRun(event.target.value)}>
             {runs.map((item) => (
@@ -342,18 +393,26 @@ export function AnomalyDetection({ runs, selected, selectRun }: {
           <div className="table-scroll">
             <table>
               <thead>
-                <tr><th>Capture</th><th>Rule alerts</th><th>Windows</th><th>Flagged</th></tr>
+                <tr><th>Capture</th><th>Rule alerts V1 → V2</th><th>Windows</th><th>Flags V1 → V2</th></tr>
               </thead>
               <tbody>
                 {comparison.captures.map((item) => (
                   <tr key={item.capture}>
                     <td>{item.file}</td>
-                    <td>{fmt(item.rule_alerts)}</td>
+                    <td>{fmt(item.previous_rule_alerts)} → {fmt(item.rule_alerts)}</td>
                     <td>{fmt(item.windows)}</td>
-                    <td><strong>{fmt(item.flagged)}</strong></td>
+                    <td>{fmt(item.previous_flagged)} → <strong>{fmt(item.flagged)}</strong></td>
                   </tr>
                 ))}
               </tbody>
+              <tfoot>
+                <tr>
+                  <th>Total</th>
+                  <th>{fmt(comparison.captures.reduce((n, c) => n + c.previous_rule_alerts, 0))} → {fmt(comparison.rule_metrics.emitted_alerts)}</th>
+                  <th>{fmt(comparison.captures.reduce((n, c) => n + c.windows, 0))}</th>
+                  <th>{fmt(comparison.captures.reduce((n, c) => n + c.previous_flagged, 0))} → {fmt(comparison.captures.reduce((n, c) => n + c.flagged, 0))}</th>
+                </tr>
+              </tfoot>
             </table>
           </div>
         </section>

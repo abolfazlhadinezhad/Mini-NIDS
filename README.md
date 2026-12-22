@@ -70,8 +70,10 @@ per-second counts exported by the analyzer.
 
 The seven university captures contain 3,677,637 packets in total. The saved
 course runs report alert counts and parser comparisons. A partial independent
-review covers 27 incidents. The [Isolation Forest evaluation](reports/COURSE_ANOMALY.md)
-compares flagged windows with the current rule detections.
+review covers 27 incidents. [Hybrid V2](reports/COURSE_HYBRID.md) covers 27/27
+compared with 23/27 in [V1](reports/COURSE_ANOMALY.md). ARP-2 detected the
+four earlier misses. Forest overlap rose from 3 to 11 incidents. Reviewed
+rule-alert precision was 69.0%. See the [one-page comparison](reports/Mini-NIDS-Hybrid-Comparison.pdf).
 See the [course results](reports/COURSE_DATASET.md)
 and [engineering report](reports/Mini-NIDS-Engineering-Report.pdf).
 
@@ -126,6 +128,7 @@ convert explicitly with `editcap -F pcap input.pcapng output.pcap`.
 |---|---|
 | alerts.csv | Triggering timestamp, rule_id, attack, src, dst, JSON evidence |
 | anomalies.csv | Flagged 30-second windows, traffic features, endpoints and Isolation Forest scores |
+| hybrid.csv | Windows with an emitted rule or a model flag, decision, rule IDs, score, cutoff and features |
 | alert_aggregates.csv | First/last timestamp, matches and suppressed repeats |
 | dns.csv | Full questions, typed answers/TTL, query match, response code, RTT |
 | flows.jsonl | Bidirectional tuples, directional counts/bytes, flags, TCP state/timing |

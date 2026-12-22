@@ -36,7 +36,8 @@ def test_arp_uses_sender_mac_and_target_ip():
 
 def test_portable_model_and_live_tail(tmp_path):
     model = load_model()
-    assert 0 < score(model, (1, 54, 1, 1, 1, 0, 0, 0, 54)) < model["threshold"] < 1
+    values = (1, 54, 1, 1, 1, 0, 0, 0, 54) + (0,) * 10
+    assert 0 < score(model, values) < model["threshold"] < 1
     frame = ethernet(ipv4(tcp()))
     source = io.BytesIO(pcap([(0, frame, None)]))
     assert analyze_stream(source, tmp_path, lambda *_: None, lambda: False) == 0

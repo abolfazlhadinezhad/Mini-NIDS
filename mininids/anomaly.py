@@ -4,6 +4,7 @@ import gzip
 import hashlib
 import json
 from array import array
+from collections import Counter
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -14,7 +15,7 @@ from .protocols import ACK, RST, SYN
 WINDOW_SECONDS = 30
 MAX_GROUPS = 20_000
 MAX_PORTS = 1024
-MODEL_PATH = Path(__file__).with_name("forest.json.gz")
+MODEL_PATH = Path(__file__).with_name("forest-v2.json.gz")
 FEATURES = (
     "packets",
     "wire_bytes",
@@ -25,6 +26,16 @@ FEATURES = (
     "dns_responses",
     "arp_replies",
     "mean_size",
+    "mean_gap_ms",
+    "max_flow_age_ms",
+    "handshakes",
+    "completion_ratio",
+    "incomplete_http_segments",
+    "dns_answer_changes",
+    "unsolicited_replies",
+    "mac_changes",
+    "max_mapping_observations",
+    "max_conflicts_60s",
 )
 
 
@@ -45,6 +56,34 @@ class Window:
     resets: int = 0
     dns_responses: int = 0
     arp_replies: int = 0
+    max_flow_age_ms: int = 0
+    handshakes: int = 0
+    incomplete_http_segments: int = 0
+    dns_answer_changes: int = 0
+    unsolicited_replies: int = 0
+    mac_changes: int = 0
+    max_mapping_observations: int = 0
+    max_conflicts_60s: int = 0
+    rules: set = field(default_factory=set)
+
+    def enrich(self, event, arp, incomplete_http, dns_changed, rules):
+        if event and event.flow.protocol == 6:
+            age = (event.flow.last_ns - event.flow.first_ns) // 1_000_000
+            self.max_flow_age_ms = max(self.max_flow_age_ms, age)
+            self.handshakes += event.established_new
+        if arp:
+            self.unsolicited_replies += arp.unsolicited
+            self.mac_changes += arp.changed
+            self.max_mapping_observations = max(
+                self.max_mapping_observations, arp.stable_observations
+            )
+            self.max_conflicts_60s = max(self.max_conflicts_60s, arp.conflicts)
+        if incomplete_http:
+            self.incomplete_http_segments += 1
+        if dns_changed:
+            self.dns_answer_changes += 1
+        if rules:
+            self.rules.update(rules)
 
     def add(self, packet):
         self.packets += 1
@@ -77,6 +116,16 @@ class Window:
             self.dns_responses,
             self.arp_replies,
             self.wire_bytes // self.packets,
+            (self.last_ns - self.first_ns) // (1_000_000 * max(1, self.packets - 1)),
+            self.max_flow_age_ms,
+            self.handshakes,
+            min(1.0, self.handshakes / self.syn_attempts) if self.syn_attempts else 0.0,
+            self.incomplete_http_segments,
+            self.dns_answer_changes,
+            self.unsolicited_replies,
+            self.mac_changes,
+            self.max_mapping_observations,
+            self.max_conflicts_60s,
         )
 
 
@@ -128,6 +177,7 @@ class Windows:
                 return
             window = self.groups[key] = Window(start, *key, timestamp, timestamp)
         window.add(packet)
+        return window
 
 
 @lru_cache(maxsize=1)
@@ -140,6 +190,8 @@ def load_model():
 
 
 def score(model, features):
+    if len(features) != len(model["features"]):
+        raise ValueError("Wrong number of model features")
     features = array("f", features)  # Match scikit-learn's float32 tree inputs.
     # Each leaf stores the path length including the correction for tied samples.
     path_sum = 0.0
@@ -155,38 +207,56 @@ class AnomalyDetector:
     def __init__(self, outputs):
         self.model = load_model()
         self.outputs = outputs
-        self.windows = Windows(self._score)
         self.count = self.flagged = 0
+        self.decisions = Counter()
 
-    def _score(self, window):
+    def evaluate(self, window):
         values = window.features()
         result = score(self.model, values)
         self.count += 1
-        if result <= self.model["threshold"]:
+        threshold = self.model["protocol_thresholds"].get(window.protocol, self.model["threshold"])
+        flagged = result > threshold
+        if not flagged and not window.rules:
             return
-        self.flagged += 1
-        self.outputs.anomalies.writerow(
+        row = {
+            "start": window.start,
+            "first_ns": window.first_ns,
+            "last_ns": window.last_ns,
+            "vlan": ".".join(map(str, window.vlan)),
+            "src": window.src,
+            "dst": window.dst,
+            "protocol": window.protocol,
+            "score": result,
+            "threshold": threshold,
+            **dict(zip(FEATURES, values, strict=True)),
+        }
+        if flagged:
+            self.flagged += 1
+            self.outputs.anomalies.writerow(row)
+        if window.rules:
+            decision = "corroborated" if flagged else "rule"
+        else:
+            decision = "review"
+        self.decisions[decision] += 1
+        self.outputs.hybrid.writerow(
             {
-                "start": window.start,
-                "first_ns": window.first_ns,
-                "last_ns": window.last_ns,
-                "vlan": ".".join(map(str, window.vlan)),
-                "src": window.src,
-                "dst": window.dst,
-                "protocol": window.protocol,
-                "score": result,
-                **dict(zip(FEATURES, values, strict=True)),
+                **row,
+                "decision": decision,
+                "model_flag": int(flagged),
+                "rules": " ".join(sorted(window.rules)),
             }
         )
 
-    def finish(self):
-        self.windows.flush()
+    def summary(self, windows):
         return {
+            "version": 2,
             "model_sha256": hashlib.sha256(MODEL_PATH.read_bytes()).hexdigest(),
             "window_seconds": WINDOW_SECONDS,
             "threshold": self.model["threshold"],
+            "protocol_thresholds": self.model["protocol_thresholds"],
             "windows": self.count,
             "flagged": self.flagged,
-            "late_packets": self.windows.late,
-            "overflow_packets": self.windows.overflow,
+            "decisions": dict(self.decisions),
+            "late_packets": windows.late,
+            "overflow_packets": windows.overflow,
         }

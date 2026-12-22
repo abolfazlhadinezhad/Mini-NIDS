@@ -82,7 +82,10 @@ class DNSRule:
         }
         key = (prefix, ip.dst, ip.src, dns.questions[0].name)
         # DNS-1: application conflict, only exact same outstanding/recent transaction.
-        if tx.answer_digest is not None and tx.answer_digest != fingerprint and not dns.truncated:
+        changed = (
+            tx.answer_digest is not None and tx.answer_digest != fingerprint and not dns.truncated
+        )
+        if changed:
             self.emit(
                 packet,
                 "DNS-1",
@@ -109,6 +112,7 @@ class DNSRule:
                 packet.record.timestamp_ns,
             )
             tx.answer_digest = fingerprint
+        return changed
 
     def check_response_path(self, packet, now, tx, prefix, key, evidence):
         ip, eth = packet.ip, packet.ethernet

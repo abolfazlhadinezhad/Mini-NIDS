@@ -115,6 +115,7 @@ class SlowlorisRule:
         request.age = (packet.record.timestamp_ns - request.started_ns) / 1e9
         if request.request_line_seen and request.extensions >= 2 and request.age >= MIN_HEADER_AGE:
             self._check_group(packet, request)
+        return request.request_line_seen
 
     def _check_group(self, packet, request):
         group = self.qualified.setdefault(request.group, set())

@@ -41,6 +41,7 @@ def build_report(
     dns_comparison=None,
     slowloris_results=None,
     anomaly_results=None,
+    hybrid_results=None,
 ):
     suite = json.loads(Path(suite_path).read_text())
     comparison = json.loads(Path(comparison_path).read_text())
@@ -482,7 +483,7 @@ def build_report(
         story.extend(
             [
                 PageBreak(),
-                Paragraph("Appendix H. Rules and Isolation Forest", styles["Heading1"]),
+                Paragraph("Appendix H. V1 rules and Isolation Forest", styles["Heading1"]),
                 body(
                     f"Rules detected {totals['rules']} of {totals['references']} reviewed "
                     f"incidents ({percent(totals['rules'] / totals['references'])}). "
@@ -546,6 +547,90 @@ def build_report(
             ]
         )
 
+    if hybrid_results:
+        result = json.loads(Path(hybrid_results).read_text(encoding="utf-8"))
+        before, totals = result["before"], result["overall"]
+        metrics = result["rule_metrics"]
+        rows = [["Family", "Reviewed", "Model V1 / V2", "Rules V1 / V2", "Union V1 / V2"]]
+        for name, item in [*result["by_attack"].items(), ("Overall", totals)]:
+            old = before["overall"] if name == "Overall" else before["by_attack"][name]
+            rows.append(
+                [
+                    name,
+                    item["references"],
+                    *[f"{old[key]} / {item[key]}" for key in ("model", "rules", "combined")],
+                ]
+            )
+        story.extend(
+            [
+                PageBreak(),
+                Paragraph("Appendix I. Hybrid detection, V1 to V2", styles["Heading1"]),
+                body(
+                    f"The same {sum(c['packets'] for c in result['captures']):,} packets and "
+                    f"{totals['references']} reviewed incidents were used for both versions. "
+                    f"Combined coverage rose from {before['overall']['combined']} to "
+                    f"{totals['combined']} incidents. ARP-2 detected {totals['arp_recovered']} "
+                    "previously missed incidents. These are development results on partial labels."
+                ),
+                table(rows, [110, 75, 105, 105, 105]),
+                Spacer(1, 10),
+                body(
+                    f"Model overlap rose from {before['overall']['model']} to {totals['model']}. "
+                    "Combining V2 flags with the original rules would span "
+                    f"{totals['old_rules_v2']} incidents for review. The model added "
+                    f"{totals['model_only']} beyond the updated rules. Overlap uses the time, "
+                    "participant and protocol criteria from Appendix H. "
+                    "Slowloris contributes workload counts only."
+                ),
+                Paragraph("How decisions are made", styles["Heading2"]),
+                body(
+                    "ARP-2 retains stable mappings for 30 minutes of inactivity and groups "
+                    "repeated unsolicited conflicts by target over 60 seconds. "
+                    f"Isolation Forest uses {len(result['model']['features'])} "
+                    "features including flow age, completion, timing and address changes. "
+                    "Each eligible window with evidence appears once as rule only, model only "
+                    "or both. Model-only flags go to review without an attack label."
+                ),
+                body(
+                    "Newly covered incidents: "
+                    + ", ".join(i["id"] for i in result["incidents"] if i["recovered"])
+                ),
+                Paragraph("Workload and limitations", styles["Heading2"]),
+            ]
+        )
+        rows = [["Capture", "Alerts V1 / V2", "Flags V1 / V2", "Model only V2", "Both V2"]]
+        for item in result["captures"]:
+            rows.append(
+                [
+                    item["file"],
+                    f"{item['previous_rule_alerts']} / {item['rule_alerts']}",
+                    f"{item['previous_flagged']} / {item['flagged']}",
+                    item["decisions"].get("review", 0),
+                    item["decisions"].get("corroborated", 0),
+                ]
+            )
+        story.extend(
+            [
+                table(rows, [150, 90, 90, 100, 70]),
+                Spacer(1, 10),
+                body(
+                    f"Of {metrics['emitted_alerts']} rule alerts, {metrics['true_alerts']} matched "
+                    f"reviewed attacks, {metrics['false_alerts']} were false and "
+                    f"{metrics['unreviewed_alerts']} remain unreviewed. Reviewed precision was "
+                    f"{percent(metrics['precision_reviewed'])}. Full precision lies between "
+                    f"{percent(metrics['precision_lower_bound'])} and "
+                    f"{percent(metrics['precision_upper_bound'])}."
+                ),
+                body(
+                    "V2 uses the same benign1 split as V1. For protocols with at least 256 windows "
+                    "in each period, the higher of the two 99.9th percentiles sets the cutoff. "
+                    "Other protocols use the calibration percentile. The shared cutoff initially "
+                    "flagged 28 benign2 windows. That observation and earlier misses informed "
+                    "development. Generalization requires new independently labeled captures."
+                ),
+            ]
+        )
+
     def decorate(canvas, document):
         canvas.saveState()
         canvas.setFont("Helvetica", 8)
@@ -585,6 +670,7 @@ def main():
         "dns-comparison",
         "slowloris-results",
         "anomaly-results",
+        "hybrid-results",
     ):
         parser.add_argument("--" + name, type=Path)
     parser.add_argument("--date", type=date.fromisoformat, help="report date in local timezone")
@@ -605,6 +691,7 @@ def main():
         args.dns_comparison,
         args.slowloris_results,
         args.anomaly_results,
+        args.hybrid_results,
     )
     print(f"Created {args.out}")
 
