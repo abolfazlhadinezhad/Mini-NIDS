@@ -34,6 +34,7 @@ class Flow:
     fin_directions: int = 0
     retransmissions: int = 0
     last_segment: list = field(default_factory=lambda: [None, None])
+    http_request_started: bool = False
 
 
 @dataclass(slots=True)

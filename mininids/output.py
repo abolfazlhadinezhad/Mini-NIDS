@@ -80,6 +80,7 @@ class Outputs:
 
     def flow(self, flow, reason):
         row = asdict(flow)
+        del row["http_request_started"]
         row["tcp_flags"] = dict(flow.tcp_flags)
         row["export_reason"] = reason
         row["handshake_complete"] = flow.established_timestamp_ns is not None

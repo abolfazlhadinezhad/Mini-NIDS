@@ -6,6 +6,7 @@ from .protocols import parse_packet
 from .rules.arp import ARPRule
 from .rules.dns import DNSRule
 from .rules.scan import ScanRule
+from .rules.slowloris import SlowlorisRule
 from .rules.syn import SYNRule
 from .state import ARPTable, DNSTable, FlowTable
 from .stats import Statistics
@@ -17,6 +18,7 @@ class Engine:
         self.outputs = outputs
         self.stats = Statistics(outputs)
         self.alerts = AlertSink(self.config, outputs, on_alert=on_alert)
+        self.slowloris_rule = SlowlorisRule(self.config, self.alerts.emit)
         self.flows = FlowTable(self.config, outputs.flow)
         self.arps, self.dns = ARPTable(self.config), DNSTable(self.config)
         self.arp_rule = ARPRule(self.config, self.alerts.emit)
@@ -31,6 +33,7 @@ class Engine:
             "arp_conflicts": self.arp_rule.conflicts,
             "scan_windows": self.scan_rule.probes,
             "syn_windows": self.syn_rule.destinations,
+            "http_request_headers": self.slowloris_rule.requests,
             "resolver_macs": self.dns_rule.resolver_macs,
             "dns_arp_claims": self.dns_rule.arp_claims,
             "dns_arp_reply_macs": self.dns_rule.arp_reply_macs,
@@ -61,6 +64,7 @@ class Engine:
             self.arp_rule.process(packet, now, previous, requested)
             self.scan_rule.process(packet, now, event)
             self.syn_rule.process(packet, now, event)
+            self.slowloris_rule.process(packet, now, event)
             self.dns_rule.process(packet, now, tx)
             if packet.dns:
                 self.outputs.dns_packet(packet, tx)
