@@ -5,6 +5,7 @@ from .config import Config
 from .output import AlertSink
 from .protocols import parse_packet
 from .rules.arp import ARPRule
+from .rules.arp_history import ARPHistory
 from .rules.dns import DNSRule
 from .rules.scan import ScanRule
 from .rules.slowloris import SlowlorisRule
@@ -19,11 +20,19 @@ class Engine:
         self.outputs = outputs
         self.stats = Statistics(outputs)
         self.anomaly = AnomalyDetector(outputs)
-        self.alerts = AlertSink(self.config, outputs, on_alert=on_alert)
+        self.packet_rules = set()
+
+        def record_alert(alert, timestamp_ns):
+            self.packet_rules.add(alert["rule_id"])
+            if on_alert:
+                on_alert(alert, timestamp_ns)
+
+        self.alerts = AlertSink(self.config, outputs, on_alert=record_alert)
         self.slowloris_rule = SlowlorisRule(self.config, self.alerts.emit)
         self.flows = FlowTable(self.config, outputs.flow)
         self.arps, self.dns = ARPTable(self.config), DNSTable(self.config)
         self.arp_rule = ARPRule(self.config, self.alerts.emit)
+        self.arp_history = ARPHistory(self.config, self.alerts.emit)
         self.scan_rule = ScanRule(self.config, self.alerts.emit)
         self.syn_rule = SYNRule(self.config, self.alerts.emit)
         self.dns_rule = DNSRule(self.config, self.alerts.emit, self.arps)
@@ -33,6 +42,9 @@ class Engine:
             "arp_requests": self.arps.requests,
             "dns_transactions": self.dns.table,
             "arp_conflicts": self.arp_rule.conflicts,
+            "arp_history": self.arp_history.history.mappings,
+            "arp_history_requests": self.arp_history.history.requests,
+            "arp_episodes": self.arp_history.episodes,
             "scan_windows": self.scan_rule.probes,
             "syn_windows": self.syn_rule.destinations,
             "http_request_headers": self.slowloris_rule.requests,
@@ -56,6 +68,7 @@ class Engine:
                 table.expire(now)
             self.last_cleanup = now
         packet = parse_packet(record)
+        self.packet_rules.clear()
         self.stats.observe(packet, self.watermark_ns)
         self.anomaly.windows.observe(packet)
         if not packet.malformed:
@@ -65,6 +78,8 @@ class Engine:
                 self.dns_rule.observe_arp(packet, now, previous, requested)
             tx = self.dns.observe(packet, now)
             self.arp_rule.process(packet, now, previous, requested)
+            if packet.arp:
+                self.arp_history.observe(packet, now, "ARP-1" in self.packet_rules)
             self.scan_rule.process(packet, now, event)
             self.syn_rule.process(packet, now, event)
             self.slowloris_rule.process(packet, now, event)
