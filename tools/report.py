@@ -40,6 +40,7 @@ def build_report(
     course_accuracy=None,
     dns_comparison=None,
     slowloris_results=None,
+    anomaly_results=None,
 ):
     suite = json.loads(Path(suite_path).read_text())
     comparison = json.loads(Path(comparison_path).read_text())
@@ -473,6 +474,78 @@ def build_report(
             ]
         )
 
+    if anomaly_results:
+        result = json.loads(Path(anomaly_results).read_text(encoding="utf-8"))
+        forest = result["model"]
+        test = result["benign_test"]
+        totals = result["overall"]
+        story.extend(
+            [
+                PageBreak(),
+                Paragraph("Appendix H. Rules and Isolation Forest", styles["Heading1"]),
+                body(
+                    f"Rules detected {totals['rules']} of {totals['references']} reviewed "
+                    f"incidents ({percent(totals['rules'] / totals['references'])}). "
+                    f"Flagged windows overlapped {totals['model']} incidents. "
+                    f"The model added {totals['model_only']} incidents to the rule results, "
+                    f"giving combined coverage of "
+                    f"{percent(totals['combined'] / totals['references'])}."
+                ),
+            ]
+        )
+        rows = [["Family", "Reviewed", "Rules", "Model overlap", "Either", "Model only"]]
+        for name, item in [*result["by_attack"].items(), ("Overall", totals)]:
+            rows.append(
+                [
+                    name,
+                    item["references"],
+                    item["rules"],
+                    item["model"],
+                    item["combined"],
+                    item["model_only"],
+                ]
+            )
+        story.extend(
+            [
+                table(rows, [110, 75, 65, 95, 70, 85]),
+                Spacer(1, 10),
+                body(
+                    "A model match requires the same protocol and observed participants within "
+                    "the reviewed interval. ARP and DNS also require a reviewed packet timestamp "
+                    "inside the observed span. Overlap indicates a candidate for investigation. "
+                    "The model assigns no attack class. Slowloris lacks reviewed intervals."
+                ),
+                Paragraph("Workload on all seven captures", styles["Heading2"]),
+            ]
+        )
+        rows = [["Capture", "Rule alerts", "Scored windows", "Flagged windows"]]
+        for item in result["captures"]:
+            rows.append(
+                [item["file"], item["rule_alerts"], f"{item['windows']:,}", item["flagged"]]
+            )
+        story.extend(
+            [
+                table(rows, [190, 90, 110, 110]),
+                Spacer(1, 10),
+                body(
+                    f"The {test['duration_seconds'] / 60:.2f} minute benign2 test produced "
+                    f"{test['rule_alerts']} rule alerts and {test['flagged']} flagged windows "
+                    f"({test['flagged_per_hour']:.2f} per hour). This short capture estimates "
+                    "review workload for the tested network. Both benign files informed earlier "
+                    "rule development."
+                ),
+                Paragraph("Training and calibration", styles["Heading2"]),
+                body(
+                    f"The first {forest['fit_windows']:,} directional windows in benign1 trained "
+                    f"{forest['trees']} trees. The next {forest['calibration_windows']:,} set a "
+                    f"{percent(forest['quantile'])} quantile cutoff of {forest['threshold']:.6f}. "
+                    "Each 30-second UTC bucket groups traffic by VLAN, endpoints and protocol. "
+                    "Features describe volume, packet sizes, port diversity, TCP flags, DNS "
+                    "responses and ARP replies. Addresses and payloads are excluded from scoring."
+                ),
+            ]
+        )
+
     def decorate(canvas, document):
         canvas.saveState()
         canvas.setFont("Helvetica", 8)
@@ -511,6 +584,7 @@ def main():
         "course-accuracy",
         "dns-comparison",
         "slowloris-results",
+        "anomaly-results",
     ):
         parser.add_argument("--" + name, type=Path)
     parser.add_argument("--date", type=date.fromisoformat, help="report date in local timezone")
@@ -530,6 +604,7 @@ def main():
         args.course_accuracy,
         args.dns_comparison,
         args.slowloris_results,
+        args.anomaly_results,
     )
     print(f"Created {args.out}")
 

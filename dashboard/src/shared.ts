@@ -6,6 +6,7 @@ export type Run = {
   error?: string;
 };
 export type Stats = {
+  anomaly?: { windows: number; flagged: number };
   packets: number;
   wire_bytes: number;
   duration_seconds: number;

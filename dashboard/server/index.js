@@ -6,8 +6,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
-import { captureOverview, getFilters, listAlerts, readJson } from "./data.js";
-import { writeReport } from "./report.js";
+import { captureOverview, getFilters, listAlerts, listAnomalies, readJson } from "./data.js";
+import { writeComparison, writeReport } from "./report.js";
 import { registerLiveRoutes } from "./live.js";
 
 const dashboard = path.resolve(
@@ -52,6 +52,8 @@ const courseNames = {
   slowloris: "DoS-slowloris-stu.pcap",
 };
 const slowlorisCourseRun = "course-slowloris-final";
+const forestCourseRun = "course-forest";
+const comparisonFile = path.join(root, "reports", "evidence", "course-anomaly.json");
 const fixed = [
   {
     id: "sample-dns",
@@ -64,6 +66,7 @@ const fixed = [
 for (const [id, name] of Object.entries(courseNames)) {
   const runs = ["course-dns-precision-final", "course-final-2026-12-13"];
   if (id === "slowloris") runs.unshift(slowlorisCourseRun);
+  runs.unshift(forestCourseRun);
   for (const run of runs) {
     const directory = path.join(root, "outputs", run, "analysis", id);
     if (
@@ -215,6 +218,19 @@ app.post("/api/runs", upload.single("capture"), async (req, res) => {
 app.get("/api/runs/:id/overview", findRun, requireComplete, async (req, res) =>
   res.json(await captureOverview(req.run.directory)),
 );
+app.get("/api/runs/:id/anomalies", findRun, requireComplete, async (req, res) => {
+  const page = Math.max(1, Math.min(1000000, Math.trunc(Number(req.query.page) || 1)));
+  const search = getFilters(req.query).search.toLowerCase();
+  res.json(await listAnomalies(req.run.directory, page, search));
+});
+app.get(["/api/evaluation/anomaly", "/api/evaluation/anomaly/report"], async (req, res) => {
+  if (!existsSync(comparisonFile)) {
+    return res.status(404).json({ error: "Anomaly comparison is unavailable." });
+  }
+  const comparison = await readJson(comparisonFile);
+  if (req.path.endsWith("/report")) return writeComparison(res, comparison);
+  res.json(comparison);
+});
 app.get("/api/runs/:id/alerts", findRun, requireComplete, async (req, res) => {
   const page = Math.min(
     1000000,
@@ -230,7 +246,8 @@ app.get("/api/runs/:id/alerts", findRun, requireComplete, async (req, res) => {
 });
 app.get("/api/runs/:id/report", findRun, requireComplete, async (req, res) => {
   const overview = await captureOverview(req.run.directory);
-  await writeReport(res, req.run, overview, getFilters(req.query));
+  const comparison = existsSync(comparisonFile) ? await readJson(comparisonFile) : null;
+  await writeReport(res, req.run, overview, getFilters(req.query), comparison);
 });
 
 app.get("/api/evaluation", async (_req, res) => {
@@ -257,9 +274,9 @@ app.get("/api/evaluation/slowloris", async (_req, res) => {
   const run = fixed.find(({ id }) => id === "course-slowloris");
   res.json({
     ...(await readJson(file)),
-    alert_run_id: run?.directory === path.join(root, "outputs", slowlorisCourseRun, "analysis", "slowloris")
-      ? run.id
-      : null,
+    alert_run_id: [slowlorisCourseRun, forestCourseRun].some(
+      (name) => run?.directory === path.join(root, "outputs", name, "analysis", "slowloris"),
+    ) ? run.id : null,
   });
 });
 

@@ -15,6 +15,7 @@ import {
   Menu,
   Network,
   Plus,
+  Radar,
   Radio,
   Shield,
   ShieldAlert,
@@ -34,6 +35,7 @@ import { AlertExplorer } from "./AlertExplorer";
 import { AlertEvidence } from "./AlertEvidence";
 import { CourseEvaluation } from "./CourseEvaluation";
 import { LiveMonitor } from "./LiveMonitor";
+import { AnomalyDetection } from "./AnomalyDetection";
 import "./style.css";
 
 function App() {
@@ -51,7 +53,7 @@ function App() {
   const [alertError, setAlertError] = useState("");
   const [nav, setNav] = useState(() => {
     const page = window.location.hash.slice(1);
-    return ["evaluation", "live"].includes(page) ? page : "overview";
+    return ["evaluation", "live", "anomalies"].includes(page) ? page : "overview";
   });
   const [mobileNav, setMobileNav] = useState(false);
   const [downloading, setDownloading] = useState(false);
@@ -213,6 +215,13 @@ function App() {
             Course evaluation
           </button>
           <button
+            className={nav === "anomalies" ? "active" : ""}
+            onClick={() => navigate("anomalies")}
+          >
+            <Radar size={19} />
+            Anomaly detection
+          </button>
+          <button
             className={nav === "live" ? "active" : ""}
             onClick={() => navigate("live")}
           >
@@ -250,6 +259,8 @@ function App() {
             <strong>
               {nav === "evaluation"
                 ? "Course evaluation"
+                : nav === "anomalies"
+                  ? "Anomaly detection"
                 : nav === "live"
                   ? "Live monitor"
                   : "Capture analysis"}
@@ -268,6 +279,8 @@ function App() {
         </header>
         {nav === "live" ? (
           <LiveMonitor onResults={openLiveResults} />
+        ) : nav === "anomalies" ? (
+          <AnomalyDetection runs={runs} selected={selected} selectRun={selectRun} />
         ) : nav === "evaluation" ? (
           <CourseEvaluation openSlowlorisAlerts={openSlowlorisAlerts} />
         ) : (
@@ -372,6 +385,14 @@ function App() {
             )}
             {overview && stats && (
               <>
+                {stats.anomaly && (
+                  <button className="forest-link" onClick={() => navigate("anomalies")}>
+                    <Radar size={17} />
+                    Isolation Forest flagged {fmt(stats.anomaly.flagged)} of{" "}
+                    {fmt(stats.anomaly.windows)} windows
+                    <ChevronRight size={16} />
+                  </button>
+                )}
                 <OverviewPanels overview={overview} />
                 <AlertExplorer
                   overview={overview}

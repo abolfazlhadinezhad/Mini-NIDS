@@ -7,12 +7,14 @@ from contextlib import ExitStack
 from dataclasses import asdict
 from pathlib import Path
 
+from .anomaly import FEATURES
 from .bounded import BoundedTable
 
 
 class Outputs:
     FILENAMES = (
         "alerts.csv",
+        "anomalies.csv",
         "alert_aggregates.csv",
         "dns.csv",
         "flows.jsonl",
@@ -30,6 +32,10 @@ class Outputs:
                     f"refusing to overwrite existing output: {self.directory / name}"
                 )
         self.stack = ExitStack()
+        _, self.anomalies = self.csv(
+            "anomalies.csv",
+            ["start", "first_ns", "last_ns", "vlan", "src", "dst", "protocol", "score", *FEATURES],
+        )
         self.alert_stream, self.alerts = self.csv(
             "alerts.csv", ["timestamp", "rule_id", "attack", "src", "dst", "evidence"]
         )

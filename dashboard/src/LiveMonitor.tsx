@@ -15,6 +15,7 @@ import "./live.css";
 type Adapter = { id: string; label: string };
 type InterfaceList = { interfaces: Adapter[]; error: string | null };
 type Progress = {
+  anomalies?: number;
   packets: number;
   wireBytes: number;
   alerts: number;
@@ -270,6 +271,9 @@ export function LiveMonitor({
         <div className="panel-heading">
           <div>
             <h2>Traffic rate</h2>
+            {progress?.anomalies != null && (
+              <p>Isolation Forest flagged {fmt(progress.anomalies)} completed windows.</p>
+            )}
             <p>
               {session
                 ? `${session.interfaceLabel} · ${fmt(Math.round(progress?.packetsPerSecond ?? 0))} packets/s at the latest sample`

@@ -52,6 +52,7 @@ def analyze_stream(source, directory, emit, stop_requested, config=None):
                     "packets": packets,
                     "wireBytes": engine.stats.wire_sum,
                     "alerts": sum(engine.alerts.emitted.values()),
+                    "anomalies": engine.anomaly.flagged,
                     "packetsPerSecond": (packets - last_packets) / max(0.001, now - last_progress),
                     "elapsedSeconds": now - started,
                 },
@@ -72,8 +73,8 @@ def analyze_stream(source, directory, emit, stop_requested, config=None):
         if stop_requested() and status == "complete":
             status = "stopped"
         elapsed = max(0.001, time.monotonic() - started)
-        progress(time.monotonic())
         summary = engine.finish()
+        progress(time.monotonic())
         summary.update(
             processing_seconds=elapsed,
             packets_per_processing_second=summary["packets"] / elapsed,

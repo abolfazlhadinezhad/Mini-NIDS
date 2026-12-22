@@ -69,9 +69,10 @@ per-second counts exported by the analyzer.
 ### University results and validation
 
 The seven university captures contain 3,677,637 packets in total. The saved
-course runs report alert counts and parser comparisons. Incident precision,
-recall and detection delay are unavailable for those captures because they need
-independently annotated reference intervals. See the [course results](reports/COURSE_DATASET.md)
+course runs report alert counts and parser comparisons. A partial independent
+review covers 27 incidents. The [Isolation Forest evaluation](reports/COURSE_ANOMALY.md)
+compares flagged windows with the current rule detections.
+See the [course results](reports/COURSE_DATASET.md)
 and [engineering report](reports/Mini-NIDS-Engineering-Report.pdf).
 
 ![University capture results with packet and emitted-alert counts](docs/images/course-results.png)
@@ -124,6 +125,7 @@ convert explicitly with `editcap -F pcap input.pcapng output.pcap`.
 | File | Contents |
 |---|---|
 | alerts.csv | Triggering timestamp, rule_id, attack, src, dst, JSON evidence |
+| anomalies.csv | Flagged 30-second windows, traffic features, endpoints and Isolation Forest scores |
 | alert_aggregates.csv | First/last timestamp, matches and suppressed repeats |
 | dns.csv | Full questions, typed answers/TTL, query match, response code, RTT |
 | flows.jsonl | Bidirectional tuples, directional counts/bytes, flags, TCP state/timing |
