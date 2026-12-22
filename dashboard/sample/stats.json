@@ -1,0 +1,154 @@
+{
+  "alerts_emitted": {
+    "DNS-1": 1,
+    "DNS-2": 1,
+    "DNS-3": 1
+  },
+  "backward_timestamp_packets": 0,
+  "captured_bytes": 1302,
+  "dns_queries": 4,
+  "dns_responses": 5,
+  "duration_seconds": 20.1,
+  "first_timestamp_ns": 1700000000000000000,
+  "ipv4_fragments": 0,
+  "last_timestamp_ns": 1700000020100000000,
+  "linktype": 1,
+  "malformed_packets": 0,
+  "maximum_timestamp_ns": 1700000020100000000,
+  "maximum_wire_size": 102,
+  "mean_wire_size": 68.52631578947368,
+  "minimum_timestamp_ns": 1700000000000000000,
+  "minimum_wire_size": 42,
+  "packet_size_histogram": {
+    "0-64": 9,
+    "65-128": 10
+  },
+  "packets": 19,
+  "packets_per_processing_second": 1887.1297748964723,
+  "peak_packets_per_watermark_second": 3,
+  "processing_seconds": 0.010068200000205252,
+  "protocol_hierarchy_counts": {
+    "arp": 4,
+    "dns": 9,
+    "ethernet": 19,
+    "ip": 15,
+    "tcp": 5,
+    "udp": 10
+  },
+  "rule_matches": {
+    "DNS-1": 1,
+    "DNS-2": 1,
+    "DNS-3": 1
+  },
+  "scan_item_capacity_evictions": 0,
+  "snaplen": 65535,
+  "state_tables": {
+    "alert_aggregation": {
+      "capacity": 1024,
+      "peak_entries": 3,
+      "removals": {
+        "end_of_capture": 3
+      }
+    },
+    "arp_conflicts": {
+      "capacity": 1024,
+      "peak_entries": 0,
+      "removals": {}
+    },
+    "arp_mappings": {
+      "capacity": 4096,
+      "peak_entries": 1,
+      "removals": {
+        "end_of_capture": 1
+      }
+    },
+    "arp_requests": {
+      "capacity": 4096,
+      "peak_entries": 0,
+      "removals": {}
+    },
+    "dns_transactions": {
+      "capacity": 10000,
+      "peak_entries": 3,
+      "removals": {
+        "end_of_capture": 1,
+        "expired": 3
+      }
+    },
+    "flows": {
+      "capacity": 20000,
+      "peak_entries": 6,
+      "removals": {
+        "end_of_capture": 6
+      }
+    },
+    "resolver_macs": {
+      "capacity": 4096,
+      "peak_entries": 1,
+      "removals": {
+        "end_of_capture": 1
+      }
+    },
+    "scan_windows": {
+      "capacity": 1024,
+      "peak_entries": 3,
+      "removals": {
+        "end_of_capture": 1,
+        "expired": 3
+      }
+    },
+    "syn_windows": {
+      "capacity": 1024,
+      "peak_entries": 1,
+      "removals": {
+        "expired": 1
+      }
+    }
+  },
+  "tcp_flags": {
+    "ACK": 4,
+    "CWR": 0,
+    "ECE": 0,
+    "FIN": 2,
+    "NS": 0,
+    "PSH": 0,
+    "RST": 0,
+    "SYN": 2,
+    "URG": 0
+  },
+  "top_destinations": {
+    "key_limit": 4096,
+    "top": [
+      [
+        "10.0.0.1",
+        7
+      ],
+      [
+        "10.0.0.10",
+        7
+      ],
+      [
+        "224.0.0.251",
+        1
+      ]
+    ],
+    "untracked_observations": 0
+  },
+  "top_sources": {
+    "key_limit": 4096,
+    "top": [
+      [
+        "10.0.0.10",
+        8
+      ],
+      [
+        "10.0.0.1",
+        7
+      ]
+    ],
+    "untracked_observations": 0
+  },
+  "truncated_packets": 0,
+  "unsupported_packets": 0,
+  "wire_bytes": 1302
+}
