@@ -1,7 +1,8 @@
 # Hybrid V2 on the university captures
 
-The [one-page comparison](Mini-NIDS-Hybrid-Comparison.pdf) and the dashboard
-use the [same evidence](evidence/course-hybrid.json). Appendix I of the
+The [V2 baseline](evidence/course-hybrid.json) predates the
+[V2.1 precision update](COURSE_PRECISION.md). Reproduce V2 at revision
+`934686e`. Appendix I of the
 [engineering report](Mini-NIDS-Engineering-Report.pdf) follows the V1 baseline
 in Appendix H.
 
