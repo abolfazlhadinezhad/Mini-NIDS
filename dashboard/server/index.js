@@ -54,7 +54,8 @@ const courseNames = {
 const slowlorisCourseRun = "course-slowloris-final";
 const forestCourseRun = "course-forest";
 const hybridCourseRun = "course-hybrid-final";
-const comparisonFile = path.join(root, "reports", "evidence", "course-hybrid.json");
+const precisionCourseRun = "course-precision-v3";
+const comparisonFile = path.join(root, "reports", "evidence", "course-precision.json");
 const fixed = [
   {
     id: "sample-dns",
@@ -67,7 +68,7 @@ const fixed = [
 for (const [id, name] of Object.entries(courseNames)) {
   const runs = ["course-dns-precision-final", "course-final-2026-12-13"];
   if (id === "slowloris") runs.unshift(slowlorisCourseRun);
-  runs.unshift(hybridCourseRun, forestCourseRun);
+  runs.unshift(precisionCourseRun, hybridCourseRun, forestCourseRun);
   for (const run of runs) {
     const directory = path.join(root, "outputs", run, "analysis", id);
     if (
@@ -275,7 +276,7 @@ app.get("/api/evaluation/slowloris", async (_req, res) => {
   const run = fixed.find(({ id }) => id === "course-slowloris");
   res.json({
     ...(await readJson(file)),
-    alert_run_id: [slowlorisCourseRun, forestCourseRun, hybridCourseRun].some(
+    alert_run_id: [slowlorisCourseRun, forestCourseRun, hybridCourseRun, precisionCourseRun].some(
       (name) => run?.directory === path.join(root, "outputs", name, "analysis", "slowloris"),
     ) ? run.id : null,
   });

@@ -33,13 +33,30 @@ type Capture = {
   rule_alerts: number;
   previous_flagged: number;
   previous_rule_alerts: number;
+  baseline_rule_alerts: number;
+};
+type Metrics = {
+  emitted_alerts: number;
+  true_alerts: number;
+  false_alerts: number;
+  unreviewed_alerts: number;
+  true_positive_intervals: number;
+  reference_intervals: number;
+  precision_reviewed: number | null;
+  precision_lower_bound: number | null;
+  precision_upper_bound: number | null;
 };
 type Comparison = {
   incidents: Incident[];
   overall: Coverage & { recovered: number; old_rules_v2: number; arp_recovered: number };
   by_attack: Record<string, Coverage>;
   before: { overall: Coverage; by_attack: Record<string, Coverage> };
-  rule_metrics: { emitted_alerts: number; false_alerts: number; unreviewed_alerts: number; precision_reviewed: number };
+  rule_metrics: Metrics;
+  precision: {
+    baseline: Metrics;
+    lost_incidents: string[];
+    false_by_rule: Record<string, { before: number; after: number }>;
+  };
   model: {
     trees: number;
     fit_windows: number;
@@ -67,8 +84,75 @@ type WindowPage = {
   limit: number;
 };
 
+function PrecisionPanel({ data }: { data: Comparison }) {
+  const { baseline, false_by_rule, lost_incidents } = data.precision;
+  const current = data.rule_metrics;
+  const population = Math.max(1, baseline.emitted_alerts, current.emitted_alerts);
+  const series = [
+    ["true_alerts", "Confirmed"], ["false_alerts", "False"], ["unreviewed_alerts", "Unreviewed"],
+  ] as const;
+  return (
+    <section className="panel precision-panel" aria-label="Rule precision comparison">
+      <div className="panel-heading">
+        <div>
+          <h2>False alerts · {baseline.false_alerts} → {current.false_alerts}</h2>
+          <p>Same seven captures and reviewed labels. Only the UDP scan and SYN flood rules changed.</p>
+        </div>
+        <strong className="retained-count">{current.true_positive_intervals} / {current.reference_intervals} incidents detected</strong>
+      </div>
+      <div className="precision-bars">
+        {([["V2", baseline], ["V2.1", current]] as const).map(([label, row]) => (
+          <div className="precision-row" key={label}>
+            <strong>{label}</strong>
+            <div className="precision-track" aria-hidden="true">
+              {series.map(([key]) => (
+                <span key={key} className={key} style={{ width: (100 * row[key] / population) + "%" }} />
+              ))}
+            </div>
+            <strong>{fmt(row.emitted_alerts)} alerts</strong>
+          </div>
+        ))}
+        <div className="precision-legend">
+          {series.map(([key, name]) => (
+            <span key={key}><i className={key} />{name} <strong>{baseline[key]} → {current[key]}</strong></span>
+          ))}
+        </div>
+      </div>
+      <div className="forest-findings">
+        <div>
+          <strong>Reviewed precision · {percent(baseline.precision_reviewed)} → {percent(current.precision_reviewed)}</strong>
+          <p>Including {current.unreviewed_alerts} unresolved alerts, overall precision could range from{" "}
+            {percent(current.precision_lower_bound)} to {percent(current.precision_upper_bound)}.</p>
+        </div>
+        <div>
+          <strong>Incident coverage · {baseline.true_positive_intervals}/{baseline.reference_intervals} → {current.true_positive_intervals}/{current.reference_intervals}</strong>
+          <p>{lost_incidents.length} previously detected incidents lost. These captures informed tuning.
+            Model flags are unchanged and counted separately.</p>
+        </div>
+      </div>
+      <details>
+        <summary>False alerts by rule</summary>
+        <div className="table-scroll">
+          <table>
+            <thead><tr><th>Rule</th><th>Before</th><th>After</th><th>Change</th></tr></thead>
+            <tbody>
+              {Object.entries(false_by_rule).map(([rule, counts]) => (
+                <tr key={rule}>
+                  <td>{rule}</td><td>{counts.before}</td><td>{counts.after}</td>
+                  <td>{rule === "SCAN-UDP" ? "Recognize truncated DNS replies" :
+                    rule === "SYN-1" ? "Account for refused connections across many ports" : "Unchanged"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+  );
+}
+
 function ComparisonPanel({ data }: { data: Comparison }) {
-  const { model, overall, incidents, before, rule_metrics: metrics } = data;
+  const { model, overall, incidents, before } = data;
   const test = data.captures.find((item) => item.capture === data.benign_test.capture)!;
   const [detail, setDetail] = useState<Incident>();
   const methods: [string, string, number, (i: Incident) => boolean][] = [
@@ -77,13 +161,13 @@ function ComparisonPanel({ data }: { data: Comparison }) {
     ["Rules V1", "rules", before.overall.rules, i => i.previous_rules],
     ["Rules + ARP-2", "rules", overall.rules, i => i.rules],
     ["Combined V1", "combined", before.overall.combined, i => i.previous_model || i.previous_rules],
-    ["Hybrid V2", "combined", overall.combined, i => i.model || i.rules],
+    ["Hybrid V2.1", "combined", overall.combined, i => i.model || i.rules],
   ];
   return (
     <section className="panel forest-comparison">
       <div className="panel-heading">
         <div>
-          <h2>Reviewed incidents · {before.overall.combined} → {overall.combined} of {overall.references}</h2>
+          <h2>V1 to current · {before.overall.combined} → {overall.combined} of {overall.references} incidents</h2>
           <p>Each column is one incident. Select a square to inspect the match. Outlines mark newly covered incidents.</p>
         </div>
       </div>
@@ -94,7 +178,7 @@ function ComparisonPanel({ data }: { data: Comparison }) {
             <div className="forest-cells">
               {incidents.map((incident) => {
                 const hit = match(incident);
-                const recovered = incident.recovered && label === "Hybrid V2";
+                const recovered = incident.recovered && label === "Hybrid V2.1";
                 const description = `${incident.attack} · ${incident.id} · ${label} · ${hit ? "Covered" : "Missed"}${recovered ? " · Newly covered" : ""}`;
                 return (
                   <button key={incident.id}
@@ -122,8 +206,6 @@ function ComparisonPanel({ data }: { data: Comparison }) {
         </div>
       </div>
       <p className="forest-note">
-        Of {metrics.emitted_alerts} V2 rule alerts, {metrics.false_alerts} were false and {metrics.unreviewed_alerts} remain unreviewed.
-        Precision among reviewed alerts was {percent(metrics.precision_reviewed)}.
         Incident coverage measures recall on partial labels. Slowloris has no reviewed intervals.
       </p>
       <details>
@@ -131,7 +213,7 @@ function ComparisonPanel({ data }: { data: Comparison }) {
         <div className="table-scroll">
           <table>
             <thead>
-              <tr><th>Family</th><th>Reviewed</th><th>Model V1 → V2</th><th>Rules V1 → V2</th><th>Combined V1 → V2</th></tr>
+              <tr><th>Family</th><th>Reviewed</th><th>Model V1 → V2</th><th>Rules V1 → V2.1</th><th>Combined V1 → V2.1</th></tr>
             </thead>
             <tbody>
               {Object.entries(data.by_attack).map(([name, row]) => (
@@ -162,7 +244,7 @@ function ComparisonPanel({ data }: { data: Comparison }) {
           <p className="muted">{detail.id}{detail.recovered && " · Newly covered"}</p>
           <dl className="detail-grid">
             <div><dt>Rules V1</dt><dd>{detail.previous_rules ? "Detected" : "Missed"}</dd></div>
-            <div><dt>Rules V2</dt><dd>{detail.arp_history ? "Detected by ARP-2" : detail.rules ? "Detected" : "Missed"}</dd></div>
+            <div><dt>Rules V2.1</dt><dd>{detail.arp_history ? "Detected by ARP-2" : detail.rules ? "Detected" : "Missed"}</dd></div>
             <div><dt>Model overlap V1</dt><dd>{detail.previous_model ? "Yes" : "No"}</dd></div>
             <div><dt>Model overlap V2</dt><dd>{detail.matching_windows} windows</dd></div>
             {detail.first_alert && <div><dt>First rule alert (UTC)</dt><dd>{utc(detail.first_alert)}</dd></div>}
@@ -343,7 +425,7 @@ export function AnomalyDetection({ runs, selected, selectRun }: {
     const controller = new AbortController();
     api<Comparison>("/api/evaluation/anomaly", { signal: controller.signal })
       .then((result) => {
-        if (!result.before) throw new Error("This server has V1 results. Restart the dashboard server to load Hybrid V2.");
+        if (!result.precision) throw new Error("Restart the dashboard server to load the updated rule comparison.");
         setComparison(result);
       })
       .catch((failure) => {
@@ -356,7 +438,7 @@ export function AnomalyDetection({ runs, selected, selectRun }: {
       <section className="page-heading">
         <div>
           <h1>Hybrid detection</h1>
-          <p>Isolation Forest and rule results before and after the V2 update.</p>
+          <p>Hybrid V2.1 · Rule precision and Isolation Forest coverage on university traffic.</p>
         </div>
         {comparison && (
           <a className="secondary-button" href="/api/evaluation/anomaly/report" download>
@@ -365,7 +447,7 @@ export function AnomalyDetection({ runs, selected, selectRun }: {
         )}
       </section>
       {error && <div className="error-message" role="alert">{error}</div>}
-      {comparison ? <ComparisonPanel data={comparison} />
+      {comparison ? <><PrecisionPanel data={comparison} /><ComparisonPanel data={comparison} /></>
         : !error && <p role="status">Loading comparison…</p>}
       <section className="panel" id="flagged-windows">
         <div className="panel-heading">
@@ -393,13 +475,13 @@ export function AnomalyDetection({ runs, selected, selectRun }: {
           <div className="table-scroll">
             <table>
               <thead>
-                <tr><th>Capture</th><th>Rule alerts V1 → V2</th><th>Windows</th><th>Flags V1 → V2</th></tr>
+                <tr><th>Capture</th><th>Rule alerts V1 → V2 → V2.1</th><th>Windows</th><th>Flags V1 → V2</th></tr>
               </thead>
               <tbody>
                 {comparison.captures.map((item) => (
                   <tr key={item.capture}>
                     <td>{item.file}</td>
-                    <td>{fmt(item.previous_rule_alerts)} → {fmt(item.rule_alerts)}</td>
+                    <td>{fmt(item.previous_rule_alerts)} → {fmt(item.baseline_rule_alerts)} → {fmt(item.rule_alerts)}</td>
                     <td>{fmt(item.windows)}</td>
                     <td>{fmt(item.previous_flagged)} → <strong>{fmt(item.flagged)}</strong></td>
                   </tr>
@@ -408,7 +490,7 @@ export function AnomalyDetection({ runs, selected, selectRun }: {
               <tfoot>
                 <tr>
                   <th>Total</th>
-                  <th>{fmt(comparison.captures.reduce((n, c) => n + c.previous_rule_alerts, 0))} → {fmt(comparison.rule_metrics.emitted_alerts)}</th>
+                  <th>{fmt(comparison.captures.reduce((n, c) => n + c.previous_rule_alerts, 0))} → {fmt(comparison.precision.baseline.emitted_alerts)} → {fmt(comparison.rule_metrics.emitted_alerts)}</th>
                   <th>{fmt(comparison.captures.reduce((n, c) => n + c.windows, 0))}</th>
                   <th>{fmt(comparison.captures.reduce((n, c) => n + c.previous_flagged, 0))} → {fmt(comparison.captures.reduce((n, c) => n + c.flagged, 0))}</th>
                 </tr>

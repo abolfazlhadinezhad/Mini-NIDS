@@ -1,6 +1,40 @@
+from struct import unpack_from
+
 from ..bounded import scope
 from ..protocols import RST
 from .common import Items, table
+
+
+def truncated_dns_reply(udp):
+    """Recognize a partial standard reply for scan direction only, never as DNS data."""
+    data = udp.captured_payload
+    size = udp.length - 8
+    if udp.src_port != 53 or not 12 < len(data) < size:
+        return False
+    _, flags, questions, answers, authority, extra = unpack_from("!6H", data)
+    records = answers + authority + extra
+    # QR set, standard query opcode, reserved Z bit clear, one question.
+    if flags & 0xF840 != 0x8000 or questions != 1 or records > 1023:
+        return False
+    # The first name cannot refer to an earlier name. Check all visible labels
+    # and reserve space on the wire for QTYPE, QCLASS and minimal record headers.
+    end_limit = min(12 + 255, size - 4 - 11 * records)
+    pos = 12
+    while pos < len(data):
+        length = data[pos]
+        pos += 1
+        if length > 63 or pos + length > end_limit:
+            return False
+        if length == 0:
+            if pos == 13:
+                return False
+            return pos + 4 > len(data) or unpack_from("!H", data, pos + 2)[0] == 1
+        if pos + length >= end_limit:
+            return False
+        if pos + length > len(data):
+            return pos > 13
+        pos += length
+    return True
 
 
 class ScanRule:
@@ -94,7 +128,7 @@ class ScanRule:
             self.report(packet, key, window, now)
         elif udp:
             # DNS replies target changing client ports; they are not outgoing probes.
-            if packet.dns and packet.dns.response:
+            if (packet.dns and packet.dns.response) or truncated_dns_reply(udp):
                 return
             key = (prefix, ip.src, ip.dst, "UDP")
             window = self.window(key, now, True)

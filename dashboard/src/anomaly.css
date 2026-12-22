@@ -10,6 +10,51 @@
 .forest .panel {
   overflow: hidden;
 }
+.precision-bars {
+  display: grid;
+  gap: 12px;
+  padding: 5px 19px 19px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.precision-row {
+  display: grid;
+  grid-template-columns: 35px minmax(0, 1fr) 78px;
+  align-items: center;
+  gap: 10px;
+}
+.precision-row strong:last-child {
+  text-align: right;
+}
+.precision-track {
+  display: flex;
+  height: 18px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.precision-legend, .precision-legend span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.precision-legend {
+  flex-wrap: wrap;
+  gap: 9px 22px;
+  margin-top: 5px;
+  font-size: 12px;
+}
+.precision-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.precision-bars .true_alerts { background: var(--teal); }
+.precision-bars .false_alerts { background: #c55839; }
+.precision-bars .unreviewed_alerts { background: #94a6b6; }
+.retained-count {
+  font-size: 13px;
+  color: var(--teal);
+}
 .forest .panel-heading {
   padding-bottom: 16px;
   flex-wrap: wrap;

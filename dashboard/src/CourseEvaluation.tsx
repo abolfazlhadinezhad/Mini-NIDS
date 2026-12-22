@@ -562,7 +562,7 @@ export function CourseEvaluation({ openSlowlorisAlerts, openHybrid }: {
         <div>
           <h1>Course evaluation</h1>
           <p>Historical rule evaluation before Hybrid V2.</p>
-          <button className="forest-link" onClick={openHybrid}>View current Hybrid V2 results →</button>
+          <button className="forest-link" onClick={openHybrid}>View Hybrid V2.1 precision and false alerts →</button>
         </div>
         {data && (
           <a
