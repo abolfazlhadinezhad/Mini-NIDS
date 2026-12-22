@@ -19,8 +19,8 @@ config/course-manifest.json. Evidence: reports/evidence/course-*.json.
 
 Total: 3,677,637 packets; every run.json records complete status. Counts are
 emitted alert episodes; suppression is separately exported. Every mandatory
-detector runs on every capture. Zero alerts on Slowloris does not establish
-benign traffic: a dedicated Slowloris detector is optional and unimplemented.
+detector runs on every capture. This table predates the dedicated
+[Slowloris detector and rerun](COURSE_SLOWLORIS.md).
 
 ## Input normalization
 
@@ -123,4 +123,4 @@ labels were supplied at that time. A subsequent [packet review and accuracy
 evaluation](COURSE_ACCURACY.md) records 27 independently reviewed incidents,
 alert precision, incident recall, onset delays, and remaining uncertain alerts.
 Held-out tuning and exhaustive labels remain outstanding. Live capture and a
-dedicated Slowloris detector remain optional extensions.
+dedicated Slowloris detector are optional extensions to the course requirements.

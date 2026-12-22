@@ -11,6 +11,8 @@ const ruleDescriptions: Record<string, string> = {
     "The response conflicts with the client's learned DNS path or follows a disputed next hop.",
   "SYN-1":
     "High SYN attempt rate with an elevated incomplete connection ratio.",
+  "HTTP-1":
+    "Several established connections from one client kept their first HTTP headers incomplete while sending more header bytes.",
   "SCAN-TCP":
     "Distinct destination TCP ports exceeded the configured scan threshold.",
   "SCAN-UDP":

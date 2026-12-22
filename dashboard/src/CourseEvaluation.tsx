@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { api, duration, fmt, percent, utc } from "./shared";
 import { DnsComparison } from "./DnsComparison";
+import { SlowlorisResults } from "./SlowlorisResults";
 import "./evaluation.css";
 
 export type Metrics = {
@@ -287,7 +288,7 @@ function CaptureResults({ data }: { data: Evaluation }) {
     <section className="panel evaluation-panel">
       <div className="panel-heading">
         <div>
-          <h2>University capture results</h2>
+          <h2>Baseline university capture results</h2>
           <p>
             {data.captures.length} original files ·{" "}
             {fmt(
@@ -329,9 +330,7 @@ function CaptureResults({ data }: { data: Evaluation }) {
                   <td>
                     {m.reference_intervals
                       ? `${m.true_positive_intervals} / ${m.reference_intervals}`
-                      : capture.capture === "slowloris"
-                        ? "Unsupported"
-                        : "—"}
+                      : "—"}
                   </td>
                 </tr>
               );
@@ -542,7 +541,9 @@ function FalseAlertReview({ data }: { data: Evaluation }) {
   );
 }
 
-export function CourseEvaluation() {
+export function CourseEvaluation({ openSlowlorisAlerts }: {
+  openSlowlorisAlerts: (runId: string, rule: string) => void;
+}) {
   const [data, setData] = useState<Evaluation | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -600,6 +601,7 @@ export function CourseEvaluation() {
             <span>tshark evidence</span>
           </div>
           <DnsComparison />
+          <SlowlorisResults openAlerts={openSlowlorisAlerts} />
           <CourseMetrics data={data} />
           <AttackBreakdown data={data} />
           <AttackMetrics data={data} />

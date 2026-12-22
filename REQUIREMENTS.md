@@ -32,7 +32,7 @@ Per-row status/evidence below is supported by reports/VALIDATION.md.
 | E05 | p.18 | Throughput and peak memory on largest supplied capture | tools/benchmark.py | largest file: DoS-slowloris-stu.pcap | Measured on all 549214 packets | reports/evidence/course-benchmark.json |
 | R01 | pp.20-22 | Answer report questions, rule catalog, README, final PDF | docs/REPORT.md, report generator | rendered report QA | Nine-page report includes course findings; analyst screenshots pending | docs/REPORT.md; engineering report PDF; reports/COURSE_DATASET.md |
 | X01 | pp.18-19 | Optional live shared pipeline, bounded capture, drop/delay counters | mininids/live.py, dashboard/server/live.js, LiveMonitor.tsx | test_live.py and local fixture-stream integration | Implemented; physical adapter needs driver validation | dashboard/README.md; engineering report |
-| X02 | pp.14-16,21 | Optional Slowloris bounded TCP reassembly/HTTP header framing | optional deferred | optional | Optional deferred | No Slowloris implementation claim |
+| X02 | pp.14-16,21 | Optional Slowloris bounded TCP reassembly/HTTP header framing | rules/slowloris.py | header-state tests and seven course captures | Implemented for contiguous plaintext HTTP/1.x headers | reports/COURSE_SLOWLORIS.md |
 
 ## Conservative decisions and ambiguities
 
@@ -49,7 +49,7 @@ Per-row status/evidence below is supported by reports/VALIDATION.md.
   creates an evasion/visibility limitation, not evidence of attack.
 - TCP scan type is known only after open-port follow-up. Closed-only or filtered
   probes are classified as indeterminate TCP probes, not guessed to be SYN scan.
-- DNS over TCP, encrypted DNS, IPv6 dissection and optional Slowloris are outside
+- DNS over TCP, encrypted DNS and IPv6 dissection are outside
   the mandatory implementation. They are counted/documented where observable.
 - A student's PCAP slice cannot be recreated by downloading the original public
   dataset: its exact packets, offset and labels are unknown.

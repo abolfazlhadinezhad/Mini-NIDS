@@ -39,7 +39,7 @@ the source and export hashes. The detector outputs are used only for comparison.
 
 The two specified benign captures are presumed-negative baselines. They informed
 an earlier detector correction and are therefore development evidence, not held-out
-validation. Dedicated Slowloris detection remains unimplemented.
+validation. These baseline runs predate the [Slowloris detector](COURSE_SLOWLORIS.md).
 
 ## Results with the default thresholds
 

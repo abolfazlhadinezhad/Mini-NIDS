@@ -243,16 +243,17 @@ Live monitoring passes a local Ethernet PCAP stream from dumpcap into the same
 parser and rule engine. The dashboard shows recent traffic rates and alerts,
 final capture drop counts when the backend provides them, and measured packet-to-
 alert latency. Completed sessions support the same alert filtering and PDF export.
-The stream, start and stop controls, and final exports were verified with a local
-synthetic stream. This Windows test host lacks Npcap, so results from a physical
-adapter and live rate or loss measurements remain unverified. If live processing
-falls below arrival rate, capture buffers may fill and packets can be dropped.
+Fixture checks cover the stream, start and stop controls, and final exports. A
+separate Windows Wi-Fi session with Npcap completed with 638 analyzed packets,
+zero alerts, and zero reported capture drops. One session provides a functional
+check of the adapter path. It does not characterize sustained throughput.
 
-Slowloris keeps many established connections alive with incomplete HTTP headers
-and low byte rates, so SYN-rate detection misses its application behavior.
-It would require bounded sequence-aware TCP reconstruction, retransmission and
-out-of-order handling, and CRLF-CRLF framing. These optional features are not
-claimed as delivered.
+HTTP-1 checks the first plaintext HTTP/1.x request on each observed established
+TCP connection. It groups concurrent, long-lived incomplete headers by client,
+server, port and VLAN. Sequence checks discard retransmissions and abandon
+candidates with missing data. Completed headers and connection closure clear
+the corresponding state. File analysis and the live monitor share this rule.
+Encrypted traffic and captures that miss the TCP handshake are outside its scope.
 
 All seven student captures have been received and analyzed, with cross-file
 counts, parser comparison and the largest-file benchmark recorded. The course
@@ -264,6 +265,7 @@ inform the changes. Independent held-out evaluation remains open.
 
 Academic authority: local Mini-NIDS.pdf, all 22 pages. Protocol grounding:
 RFC 826 (ARP), RFC 791 (IPv4), RFC 792 (ICMP), RFC 768 (UDP), RFC 9293 (TCP),
-RFC 1035 (DNS), and the PCAP capture-format description. Dataset provenance:
+RFC 1035 (DNS), RFC 9112 (HTTP/1.1), and the PCAP capture-format description.
+Dataset provenance:
 Canadian Institute for Cybersecurity, University of New Brunswick, pages linked
 in docs/DATASETS.md. Independent tools: Scapy and Wireshark/tshark.
