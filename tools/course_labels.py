@@ -86,8 +86,14 @@ def arp_dns_labels(path, name):
             # The same claimant impersonates several resolver IPs; include its
             # correlated error responses as well as redirected A answers.
             dns[key].add(row)
-        elif row["eth.src"] == GATEWAY_MAC and row["dns.a"] not in ("", REDIRECT_ADDRESS):
-            legitimate[key].append(row["frame.time_epoch"])
+        elif row["eth.src"] == GATEWAY_MAC and row["dns.a"] != REDIRECT_ADDRESS:
+            # AAAA, PTR and HTTPS queries can legitimately have no A answer.
+            # Require an independently decoded response code and answer count
+            # before treating such established-path replies as reviewed negatives.
+            other_type = row["dns.qry.type"] in {"12", "28", "65"}
+            decoded = row["dns.flags.rcode"] != "" and row["dns.count.answers"] != ""
+            if row["dns.a"] or (other_type and decoded):
+                legitimate[key].append(row["frame.time_epoch"])
 
     references = [
         group.interval(
@@ -117,8 +123,8 @@ def arp_dns_labels(path, name):
             "src": resolver,
             "dst": target,
             "packet_timestamps": sorted(set(times), key=Decimal),
-            "evidence": "Correlated response from established gateway MAC "
-            "with a nonredirected A answer.",
+            "evidence": "Correlated response from established gateway MAC with a "
+            "nonredirected A answer or a decoded PTR, AAAA or HTTPS response.",
             "rules": ["DNS-2", "DNS-3"],
         }
         for (resolver, target), times in sorted(legitimate.items())

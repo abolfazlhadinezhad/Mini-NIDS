@@ -30,6 +30,9 @@ FIELDS = (
     "dns.id",
     "dns.flags.response",
     "dns.qry.name",
+    "dns.qry.type",
+    "dns.flags.rcode",
+    "dns.count.answers",
     "dns.a",
     "dns.response_to",
 )
