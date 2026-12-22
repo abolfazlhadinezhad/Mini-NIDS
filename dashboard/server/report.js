@@ -1,12 +1,76 @@
 import PDFDocument from "pdfkit";
-import { filteredAlerts } from "./data.js";
+import { filteredAlerts, listAnomalies } from "./data.js";
 
 const ink = "#172d3d";
 const accent = "#176d73";
 const number = (value) => Number(value ?? 0).toLocaleString("en-US");
 
-export async function writeReport(response, run, overview, filters) {
+function comparisonPage(doc, comparison) {
+  const { model, overall, captures, by_attack, benign_test: benign } = comparison;
+  doc.x = 42;
+  doc.y = 42;
+  doc.font("Helvetica-Bold").fontSize(11).fillColor(accent)
+    .text("MINI-NIDS / UNIVERSITY CAPTURES");
+  doc.moveDown(0.5).fillColor(ink).fontSize(23).text("Rules and Isolation Forest");
+  doc.moveDown(0.4).font("Helvetica").fontSize(11).text(
+    `Of ${overall.references} reviewed incidents, rules detected ${overall.rules}. Flagged windows overlapped ${overall.model} incidents, including ${overall.model_only} additional incidents missed by rules.`,
+    { lineGap: 3 },
+  );
+  function row(values, widths, heading = false) {
+    let x = 42;
+    const y = doc.y;
+    if (heading) doc.rect(x, y, 510, 22).fill("#e6f0f0");
+    doc.font(heading ? "Helvetica-Bold" : "Helvetica").fontSize(10).fillColor(ink);
+    values.forEach((value, i) => {
+      doc.text(String(value), x + 7, y + 6, {
+        width: widths[i] - 14, align: i ? "right" : "left", lineBreak: false,
+      });
+      x += widths[i];
+    });
+    doc.moveTo(42, y + 22).lineTo(552, y + 22).strokeColor("#dee7e8").stroke();
+    doc.x = 42;
+    doc.y = y + 22;
+  }
+  doc.moveDown();
+  const incidentColumns = [150, 90, 75, 90, 105];
+  row(["Attack family", "Reviewed", "Rules", "Model", "Either"], incidentColumns, true);
+  for (const [family, item] of [...Object.entries(by_attack), ["Overall", overall]]) {
+    row([family, item.references, item.rules, item.model, item.combined], incidentColumns);
+  }
+  doc.moveDown().font("Helvetica-Bold").fontSize(14).text("Review workload by capture");
+  doc.moveDown(0.5);
+  const captureColumns = [195, 95, 110, 110];
+  row(["Capture", "Rule alerts", "Windows", "Flagged"], captureColumns, true);
+  for (const item of captures) {
+    row([item.file, number(item.rule_alerts), number(item.windows), number(item.flagged)], captureColumns);
+  }
+  doc.moveDown().font("Helvetica-Bold").fontSize(14).text("Benign traffic test");
+  doc.moveDown(0.4).font("Helvetica").fontSize(10.5).text(
+    `${benign.file} covered ${(benign.duration_seconds / 60).toFixed(2)} minutes. Rules emitted ${benign.rule_alerts} alerts. The model flagged ${benign.flagged} of ${number(benign.windows)} windows, equivalent to ${benign.flagged_per_hour.toFixed(2)} per hour.`,
+    { lineGap: 3 },
+  );
+  doc.moveDown().text(
+    `The first ${number(model.fit_windows)} windows of benign1 trained ${model.trees} trees. The next ${number(model.calibration_windows)} calibrated the cutoff at ${model.threshold.toFixed(5)}. Each window covers up to ${model.window_seconds} seconds per directional endpoint pair, protocol and VLAN.`,
+    { lineGap: 3 },
+  );
+  doc.moveDown().fillColor("#536878").text(
+    "Model coverage measures overlap by time, endpoints and protocol. A flagged window requires review. The university references cover four attack families. Slowloris contributes workload counts only.",
+    { lineGap: 3 },
+  );
+}
+
+export function writeComparison(response, comparison) {
+  const doc = new PDFDocument({ size: "A4", margin: 42 });
+  response.setHeader("Content-Type", "application/pdf");
+  response.setHeader("Content-Disposition", 'attachment; filename="mini-nids-comparison.pdf"');
+  doc.pipe(response);
+  comparisonPage(doc, comparison);
+  doc.end();
+}
+
+export async function writeReport(response, run, overview, filters, comparison) {
   const { stats, traffic, bucketSeconds } = overview;
+  const windows = stats.anomaly ? await listAnomalies(run.directory, 1, "") : null;
   let matching = 0;
   for await (const _ of filteredAlerts(run.directory, filters)) matching++;
   const doc = new PDFDocument({
@@ -190,5 +254,22 @@ export async function writeReport(response, run, overview, filters) {
     doc.strokeColor("#dbe4e8").moveTo(42, doc.y).lineTo(553, doc.y).stroke();
     doc.moveDown(0.6);
   }
+  if (windows) {
+    const { summary, items } = windows;
+    doc.addPage().font("Helvetica-Bold").fontSize(20).fillColor(ink)
+      .text("Network anomalies", 42, 42);
+    doc.moveDown(0.6).font("Helvetica").fontSize(11)
+      .text(`Isolation Forest flagged ${number(summary.flagged)} of ${number(summary.windows)} windows across this capture. The score cutoff was ${summary.threshold.toFixed(5)}. Rule filters apply to the alert list only.`);
+    if (items.length) doc.moveDown().text(`First ${items.length} flagged windows in UTC`);
+    for (const item of items) {
+      const start = new Date(Number(item.start) * 1000).toISOString().slice(0, 19).replace("T", " ");
+      doc.moveDown().font("Helvetica-Bold").fillColor(accent).fontSize(10)
+        .text(`${start}   |   ${item.protocol}   |   Score ${Number(item.score).toFixed(5)}`);
+      doc.font("Helvetica").fillColor(ink).text(
+        `${item.src}  >  ${item.dst}    |    ${number(item.packets)} packets    |    ${number(item.wire_bytes)} bytes`,
+      );
+    }
+  }
+  if (comparison) comparisonPage(doc.addPage(), comparison);
   doc.end();
 }

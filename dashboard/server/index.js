@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { captureOverview, getFilters, listAlerts, listAnomalies, readJson } from "./data.js";
-import { writeReport } from "./report.js";
+import { writeComparison, writeReport } from "./report.js";
 import { registerLiveRoutes } from "./live.js";
 
 const dashboard = path.resolve(
@@ -223,11 +223,13 @@ app.get("/api/runs/:id/anomalies", findRun, requireComplete, async (req, res) =>
   const search = getFilters(req.query).search.toLowerCase();
   res.json(await listAnomalies(req.run.directory, page, search));
 });
-app.get("/api/evaluation/anomaly", async (_req, res) => {
+app.get(["/api/evaluation/anomaly", "/api/evaluation/anomaly/report"], async (req, res) => {
   if (!existsSync(comparisonFile)) {
     return res.status(404).json({ error: "Anomaly comparison is unavailable." });
   }
-  res.json(await readJson(comparisonFile));
+  const comparison = await readJson(comparisonFile);
+  if (req.path.endsWith("/report")) return writeComparison(res, comparison);
+  res.json(comparison);
 });
 app.get("/api/runs/:id/alerts", findRun, requireComplete, async (req, res) => {
   const page = Math.min(
@@ -244,7 +246,8 @@ app.get("/api/runs/:id/alerts", findRun, requireComplete, async (req, res) => {
 });
 app.get("/api/runs/:id/report", findRun, requireComplete, async (req, res) => {
   const overview = await captureOverview(req.run.directory);
-  await writeReport(res, req.run, overview, getFilters(req.query));
+  const comparison = existsSync(comparisonFile) ? await readJson(comparisonFile) : null;
+  await writeReport(res, req.run, overview, getFilters(req.query), comparison);
 });
 
 app.get("/api/evaluation", async (_req, res) => {
