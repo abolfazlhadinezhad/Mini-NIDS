@@ -32,6 +32,7 @@ class Engine:
             "scan_windows": self.scan_rule.probes,
             "syn_windows": self.syn_rule.destinations,
             "resolver_macs": self.dns_rule.resolver_macs,
+            "dns_arp_claims": self.dns_rule.arp_claims,
             "alert_aggregation": self.alerts.pending,
         }
         self.watermark_ns = None
@@ -53,6 +54,8 @@ class Engine:
         if not packet.malformed:
             event = self.flows.update(packet, now)
             previous, requested = self.arps.observe(packet, now)
+            if packet.arp:
+                self.dns_rule.observe_arp(packet, now, previous, requested)
             tx = self.dns.observe(packet, now)
             self.arp_rule.process(packet, now, previous, requested)
             self.scan_rule.process(packet, now, event)
