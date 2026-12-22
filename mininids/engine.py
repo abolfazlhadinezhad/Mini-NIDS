@@ -1,5 +1,6 @@
 """Shared single-pass pipeline; input and output adapters own file handles."""
 
+from .anomaly import AnomalyDetector
 from .config import Config
 from .output import AlertSink
 from .protocols import parse_packet
@@ -17,6 +18,7 @@ class Engine:
         self.config = config or Config()
         self.outputs = outputs
         self.stats = Statistics(outputs)
+        self.anomaly = AnomalyDetector(outputs)
         self.alerts = AlertSink(self.config, outputs, on_alert=on_alert)
         self.slowloris_rule = SlowlorisRule(self.config, self.alerts.emit)
         self.flows = FlowTable(self.config, outputs.flow)
@@ -55,6 +57,7 @@ class Engine:
             self.last_cleanup = now
         packet = parse_packet(record)
         self.stats.observe(packet, self.watermark_ns)
+        self.anomaly.windows.observe(packet)
         if not packet.malformed:
             event = self.flows.update(packet, now)
             previous, requested = self.arps.observe(packet, now)
@@ -77,6 +80,7 @@ class Engine:
         for table in self.tables.values():
             table.close()
         summary = self.stats.summary()
+        summary["anomaly"] = self.anomaly.finish()
         summary["alerts_emitted"] = dict(self.alerts.emitted)
         summary["rule_matches"] = dict(self.alerts.matches)
         summary["scan_item_capacity_evictions"] = self.scan_rule.item_evictions
