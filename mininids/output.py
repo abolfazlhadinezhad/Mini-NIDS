@@ -33,7 +33,17 @@ class Outputs:
                     f"refusing to overwrite existing output: {self.directory / name}"
                 )
         self.stack = ExitStack()
-        columns = ["start", "first_ns", "last_ns", "vlan", "src", "dst", "protocol", "score"]
+        columns = [
+            "start",
+            "first_ns",
+            "last_ns",
+            "vlan",
+            "src",
+            "dst",
+            "protocol",
+            "score",
+            "threshold",
+        ]
         _, self.anomalies = self.csv("anomalies.csv", [*columns, *FEATURES])
         _, self.hybrid = self.csv(
             "hybrid.csv", [*columns, "decision", "model_flag", "rules", *FEATURES]

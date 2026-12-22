@@ -67,6 +67,7 @@ def compare(inventory, analysis):
             or sha256(Path(run["input"])) != source["analysis_sha256"]
             or model["model_sha256"] != model_hash
             or model["threshold"] != forest["threshold"]
+            or model["protocol_thresholds"] != forest["protocol_thresholds"]
             or model["late_packets"]
             or model["overflow_packets"]
         ):
@@ -74,7 +75,11 @@ def compare(inventory, analysis):
         with (directory / "anomalies.csv").open(encoding="utf-8", newline="") as stream:
             rows = list(csv.DictReader(stream))
         if len(rows) != model["flagged"] or any(
-            not forest["threshold"] < float(row["score"]) <= 1 for row in rows
+            not forest["protocol_thresholds"].get(row["protocol"], forest["threshold"])
+            == float(row["threshold"])
+            < float(row["score"])
+            <= 1
+            for row in rows
         ):
             raise ValueError(f"Inconsistent anomaly output for {name}")
         for ref, rule in zip(reference["incidents"], reviewed["incidents"], strict=True):

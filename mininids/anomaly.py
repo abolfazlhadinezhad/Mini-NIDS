@@ -214,7 +214,8 @@ class AnomalyDetector:
         values = window.features()
         result = score(self.model, values)
         self.count += 1
-        flagged = result > self.model["threshold"]
+        threshold = self.model["protocol_thresholds"].get(window.protocol, self.model["threshold"])
+        flagged = result > threshold
         if not flagged and not window.rules:
             return
         row = {
@@ -226,6 +227,7 @@ class AnomalyDetector:
             "dst": window.dst,
             "protocol": window.protocol,
             "score": result,
+            "threshold": threshold,
             **dict(zip(FEATURES, values, strict=True)),
         }
         if flagged:
@@ -251,6 +253,7 @@ class AnomalyDetector:
             "model_sha256": hashlib.sha256(MODEL_PATH.read_bytes()).hexdigest(),
             "window_seconds": WINDOW_SECONDS,
             "threshold": self.model["threshold"],
+            "protocol_thresholds": self.model["protocol_thresholds"],
             "windows": self.count,
             "flagged": self.flagged,
             "decisions": dict(self.decisions),

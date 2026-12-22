@@ -36,11 +36,25 @@ def export_node(tree, index=0, depth=0):
     ]
 
 
+def protocol_cutoffs(protocols, scores, split_index, quantile):
+    """Use the more conservative tail across the two benign periods."""
+    cutoffs = {}
+    for protocol in sorted(set(protocols)):
+        mask = np.array(protocols) == protocol
+        fit = scores[:split_index][mask[:split_index]]
+        calibration = scores[split_index:][mask[split_index:]]
+        if min(len(fit), len(calibration)) >= 256:
+            cutoffs[protocol] = max(
+                float(np.quantile(group, quantile, method="higher")) for group in (fit, calibration)
+            )
+    return cutoffs
+
+
 def train(path):
     rows = []
 
     def collect(window):
-        rows.append((window.start, window.features()))
+        rows.append((window.start, window.protocol, window.features()))
 
     with TemporaryDirectory() as directory, path.open("rb") as stream:
         outputs = Outputs(directory)
@@ -55,8 +69,8 @@ def train(path):
         raise ValueError("Incomplete training capture")
     start, end = rows[0][0], rows[-1][0] + WINDOW_SECONDS
     split = start + (end - start) * 7 // 10
-    fit = [values for time, values in rows if time < split]
-    calibration = [values for time, values in rows if time >= split]
+    fit = [values for time, _, values in rows if time < split]
+    calibration = [values for time, _, values in rows if time >= split]
     if len(fit) < 256 or not calibration:
         raise ValueError("Insufficient independent windows to train and calibrate")
     forest = IsolationForest(n_estimators=100, random_state=42, max_samples=256).fit(fit)
@@ -68,7 +82,7 @@ def train(path):
         "sklearn": sklearn.__version__,
         "fit_windows": len(fit),
         "calibration_windows": len(calibration),
-        "calibration_start": min(time for time, _ in rows if time >= split),
+        "calibration_start": min(time for time, _, _ in rows if time >= split),
         "quantile": 0.999,
         "trees": [export_node(tree.tree_) for tree in forest.estimators_],
         "normalizer": len(forest.estimators_) * correction(forest.max_samples_),
@@ -77,6 +91,12 @@ def train(path):
     scores = [score(model, row) for row in calibration]
     np.testing.assert_allclose(scores, reference, rtol=1e-12)
     model["threshold"] = float(np.quantile(scores, model["quantile"], method="higher"))
+    model["protocol_thresholds"] = protocol_cutoffs(
+        [protocol for _, protocol, _ in rows],
+        np.concatenate((np.array([score(model, row) for row in fit]), scores)),
+        len(fit),
+        model["quantile"],
+    )
     return model
 
 
