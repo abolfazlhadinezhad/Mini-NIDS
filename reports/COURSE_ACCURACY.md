@@ -1,5 +1,8 @@
 # University capture accuracy evaluation
 
+The tables below describe the baseline before the DNS rule changes. See the
+[DNS before-and-after evaluation](COURSE_DNS_COMPARISON.md) for the rerun.
+
 The seven original course files contain 3,677,637 packets. This review uses the
 complete saved course analysis with its default detector configuration. The
 original capture SHA-256 values from tshark review and course inventory match.
@@ -104,6 +107,7 @@ produces the capture/attack confusion counts, per-incident outcomes, delays,
 unreviewed counts and threshold comparison.
 
 The checked-in [reference catalog](evidence/course-references.json) and
-[evaluation results](evidence/course-accuracy.json) are also available without
-the full dataset. The dashboard's **Course evaluation** page displays the saved
-results and supports filtering the incident references and downloading the JSON.
+[baseline results](evidence/course-accuracy-baseline.json) are also available
+without the full dataset. The dashboard's **Course evaluation** page displays
+the latest saved results and supports filtering the incident references and
+downloading the JSON.

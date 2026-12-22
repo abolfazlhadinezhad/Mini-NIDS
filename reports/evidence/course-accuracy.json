@@ -23,20 +23,20 @@
     "alert_cooldown": 10.0
   },
   "overall": {
-    "true_alerts": 214,
-    "false_alerts": 630,
+    "true_alerts": 279,
+    "false_alerts": 127,
     "unreviewed_alerts": 26,
-    "true_positive_intervals": 21,
-    "false_negative_intervals": 6,
-    "emitted_alerts": 870,
+    "true_positive_intervals": 23,
+    "false_negative_intervals": 4,
+    "emitted_alerts": 432,
     "reference_intervals": 27,
     "precision_alert_level": null,
-    "precision_reviewed": 0.25355450236966826,
-    "precision_lower_bound": 0.24597701149425288,
-    "precision_upper_bound": 0.27586206896551724,
-    "reviewed_alert_coverage": 0.9701149425287356,
-    "recall_incident_level": 0.7777777777777778,
-    "median_detection_delay_seconds": 0.003348
+    "precision_reviewed": 0.687192118226601,
+    "precision_lower_bound": 0.6458333333333334,
+    "precision_upper_bound": 0.7060185185185185,
+    "reviewed_alert_coverage": 0.9398148148148148,
+    "recall_incident_level": 0.8518518518518519,
+    "median_detection_delay_seconds": 0.0
   },
   "by_attack": {
     "ARP Spoofing": {
@@ -88,19 +88,19 @@
       "median_detection_delay_seconds": 0.150102
     },
     "DNS Spoofing": {
-      "true_alerts": 175,
-      "false_alerts": 503,
+      "true_alerts": 240,
+      "false_alerts": 0,
       "unreviewed_alerts": 0,
-      "true_positive_intervals": 10,
-      "false_negative_intervals": 2,
-      "emitted_alerts": 678,
+      "true_positive_intervals": 12,
+      "false_negative_intervals": 0,
+      "emitted_alerts": 240,
       "reference_intervals": 12,
-      "precision_alert_level": 0.2581120943952802,
-      "precision_reviewed": 0.2581120943952802,
-      "precision_lower_bound": 0.2581120943952802,
-      "precision_upper_bound": 0.2581120943952802,
+      "precision_alert_level": 1.0,
+      "precision_reviewed": 1.0,
+      "precision_lower_bound": 1.0,
+      "precision_upper_bound": 1.0,
       "reviewed_alert_coverage": 1.0,
-      "recall_incident_level": 0.8333333333333334,
+      "recall_incident_level": 1.0,
       "median_detection_delay_seconds": 0.0
     }
   },
@@ -503,19 +503,19 @@
           "median_detection_delay_seconds": null
         },
         "DNS Spoofing": {
-          "true_alerts": 175,
-          "false_alerts": 503,
+          "true_alerts": 240,
+          "false_alerts": 0,
           "unreviewed_alerts": 0,
-          "true_positive_intervals": 10,
-          "false_negative_intervals": 2,
-          "emitted_alerts": 678,
+          "true_positive_intervals": 12,
+          "false_negative_intervals": 0,
+          "emitted_alerts": 240,
           "reference_intervals": 12,
-          "precision_alert_level": 0.2581120943952802,
-          "precision_reviewed": 0.2581120943952802,
-          "precision_lower_bound": 0.2581120943952802,
-          "precision_upper_bound": 0.2581120943952802,
+          "precision_alert_level": 1.0,
+          "precision_reviewed": 1.0,
+          "precision_lower_bound": 1.0,
+          "precision_upper_bound": 1.0,
           "reviewed_alert_coverage": 1.0,
-          "recall_incident_level": 0.8333333333333334,
+          "recall_incident_level": 1.0,
           "median_detection_delay_seconds": 0.0
         }
       },
@@ -726,9 +726,9 @@
           "first_frame": 318223,
           "last_frame": 355990,
           "observed_packets": 35,
-          "detected": false,
-          "first_alert_timestamp": null,
-          "delay_seconds": null
+          "detected": true,
+          "first_alert_timestamp": "1668613484.810180000",
+          "delay_seconds": 0.0
         },
         {
           "incident_id": "dns-8.208.8.243-28",
@@ -741,9 +741,9 @@
           "first_frame": 217950,
           "last_frame": 289246,
           "observed_packets": 48,
-          "detected": false,
-          "first_alert_timestamp": null,
-          "delay_seconds": null
+          "detected": true,
+          "first_alert_timestamp": "1668613040.959225000",
+          "delay_seconds": 0.0
         },
         {
           "incident_id": "dns-8.208.8.243-92",
@@ -772,8 +772,8 @@
           "last_frame": 208395,
           "observed_packets": 21,
           "detected": true,
-          "first_alert_timestamp": "1668612439.850958000",
-          "delay_seconds": 0.096497
+          "first_alert_timestamp": "1668612439.754461000",
+          "delay_seconds": 0.0
         },
         {
           "incident_id": "dns-8.8.8.8-158",
@@ -839,23 +839,10 @@
       "alert_matrix": {
         "ARP-1": 6,
         "SCAN-UDP": 26,
-        "DNS-3": 154,
-        "DNS-2": 524
+        "DNS-3": 180,
+        "DNS-2": 60
       },
-      "false_alert_reasons": [
-        {
-          "attack": "DNS Spoofing",
-          "rule": "DNS-2",
-          "reason": "Correlated response from established gateway MAC with a nonredirected A answer or a decoded PTR, AAAA or HTTPS response.",
-          "count": 496
-        },
-        {
-          "attack": "DNS Spoofing",
-          "rule": "DNS-3",
-          "reason": "Correlated response from established gateway MAC with a nonredirected A answer or a decoded PTR, AAAA or HTTPS response.",
-          "count": 7
-        }
-      ],
+      "false_alert_reasons": [],
       "unreviewed_rules": [
         {
           "attack": "Port Scan",
@@ -864,19 +851,19 @@
         }
       ],
       "metrics": {
-        "true_alerts": 181,
-        "false_alerts": 503,
+        "true_alerts": 246,
+        "false_alerts": 0,
         "unreviewed_alerts": 26,
-        "true_positive_intervals": 16,
-        "false_negative_intervals": 5,
-        "emitted_alerts": 710,
+        "true_positive_intervals": 18,
+        "false_negative_intervals": 3,
+        "emitted_alerts": 272,
         "reference_intervals": 21,
         "precision_alert_level": null,
-        "precision_reviewed": 0.2646198830409357,
-        "precision_lower_bound": 0.2549295774647887,
-        "precision_upper_bound": 0.2915492957746479,
-        "reviewed_alert_coverage": 0.9633802816901409,
-        "recall_incident_level": 0.7619047619047619,
+        "precision_reviewed": 1.0,
+        "precision_lower_bound": 0.9044117647058824,
+        "precision_upper_bound": 1.0,
+        "reviewed_alert_coverage": 0.9044117647058824,
+        "recall_incident_level": 0.8571428571428571,
         "median_detection_delay_seconds": 0.0
       }
     },

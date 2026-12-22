@@ -38,6 +38,14 @@ export type AlertPage = {
   limit: number;
 };
 export const fmt = (n: number) => n.toLocaleString("en-US");
+export const percent = (value: number | null) =>
+  value === null ? "—" : `${(value * 100).toFixed(1)}%`;
+export const duration = (value: number | null) =>
+  value === null
+    ? "—"
+    : value < 1
+      ? `${(value * 1000).toFixed(1)} ms`
+      : `${value.toFixed(2)} s`;
 export const total = (counts: Record<string, number>) =>
   Object.values(counts).reduce((a, b) => a + b, 0);
 export function timeLabel(seconds: number) {

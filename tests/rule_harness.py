@@ -2,7 +2,7 @@ from importlib import import_module
 
 from mininids.config import Config
 from mininids.state import ARPTable, DNSTable, FlowTable
-from tests.builders import CLIENT, GATEWAY, SERVER, dns, ethernet, ipv4, tcp, udp
+from tests.builders import CLIENT, GATEWAY, MAC, SERVER, dns, ethernet, ipv4, tcp, udp
 from tests.test_protocols import packet
 
 
@@ -34,6 +34,8 @@ class RuleHarness:
             if name == "arp":
                 rule.process(p, now, previous, requested)
             elif name == "dns":
+                if p.arp:
+                    rule.observe_arp(p, now, previous, requested)
                 rule.process(p, now, tx)
             else:
                 rule.process(p, now, event)
@@ -59,7 +61,7 @@ def scan_packet(port, flags=2, reverse=False, ack=0, seq=100):
     )
 
 
-def dns_packet(txid=1, response=False, src_mac=GATEWAY, address="203.0.113.5"):
+def dns_packet(txid=1, response=False, src_mac=None, address="203.0.113.5", next_hop=GATEWAY):
     return ethernet(
         ipv4(
             udp(
@@ -71,5 +73,6 @@ def dns_packet(txid=1, response=False, src_mac=GATEWAY, address="203.0.113.5"):
             src=SERVER if response else CLIENT,
             dst=CLIENT if response else SERVER,
         ),
-        src=src_mac,
+        src=src_mac or (GATEWAY if response else MAC),
+        dst=MAC if response else next_hop,
     )

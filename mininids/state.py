@@ -191,6 +191,8 @@ class ARPTable:
 @dataclass(slots=True)
 class Transaction:
     timestamp_ns: int
+    query_mac: str
+    next_hop_mac: str
     answers: tuple | None = None
     response_mac: str | None = None
     response_ns: int | None = None
@@ -233,5 +235,11 @@ class DNSTable:
             if existing is None or existing.answers is not None:
                 if existing is not None:
                     self.table.remove(key, "new_query")
-                return self.table.put(key, Transaction(packet.record.timestamp_ns), now)
+                return self.table.put(
+                    key,
+                    Transaction(
+                        packet.record.timestamp_ns, packet.ethernet.src, packet.ethernet.dst
+                    ),
+                    now,
+                )
         return existing
