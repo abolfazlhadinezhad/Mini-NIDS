@@ -4,6 +4,7 @@ import gzip
 import hashlib
 import json
 from array import array
+from collections import Counter
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -207,25 +208,40 @@ class AnomalyDetector:
         self.model = load_model()
         self.outputs = outputs
         self.count = self.flagged = 0
+        self.decisions = Counter()
 
     def evaluate(self, window):
         values = window.features()
         result = score(self.model, values)
         self.count += 1
-        if result <= self.model["threshold"]:
+        flagged = result > self.model["threshold"]
+        if not flagged and not window.rules:
             return
-        self.flagged += 1
-        self.outputs.anomalies.writerow(
+        row = {
+            "start": window.start,
+            "first_ns": window.first_ns,
+            "last_ns": window.last_ns,
+            "vlan": ".".join(map(str, window.vlan)),
+            "src": window.src,
+            "dst": window.dst,
+            "protocol": window.protocol,
+            "score": result,
+            **dict(zip(FEATURES, values, strict=True)),
+        }
+        if flagged:
+            self.flagged += 1
+            self.outputs.anomalies.writerow(row)
+        if window.rules:
+            decision = "corroborated" if flagged else "rule"
+        else:
+            decision = "review"
+        self.decisions[decision] += 1
+        self.outputs.hybrid.writerow(
             {
-                "start": window.start,
-                "first_ns": window.first_ns,
-                "last_ns": window.last_ns,
-                "vlan": ".".join(map(str, window.vlan)),
-                "src": window.src,
-                "dst": window.dst,
-                "protocol": window.protocol,
-                "score": result,
-                **dict(zip(FEATURES, values, strict=True)),
+                **row,
+                "decision": decision,
+                "model_flag": int(flagged),
+                "rules": " ".join(sorted(window.rules)),
             }
         )
 
@@ -237,6 +253,7 @@ class AnomalyDetector:
             "threshold": self.model["threshold"],
             "windows": self.count,
             "flagged": self.flagged,
+            "decisions": dict(self.decisions),
             "late_packets": windows.late,
             "overflow_packets": windows.overflow,
         }

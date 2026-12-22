@@ -15,6 +15,7 @@ class Outputs:
     FILENAMES = (
         "alerts.csv",
         "anomalies.csv",
+        "hybrid.csv",
         "alert_aggregates.csv",
         "dns.csv",
         "flows.jsonl",
@@ -32,9 +33,10 @@ class Outputs:
                     f"refusing to overwrite existing output: {self.directory / name}"
                 )
         self.stack = ExitStack()
-        _, self.anomalies = self.csv(
-            "anomalies.csv",
-            ["start", "first_ns", "last_ns", "vlan", "src", "dst", "protocol", "score", *FEATURES],
+        columns = ["start", "first_ns", "last_ns", "vlan", "src", "dst", "protocol", "score"]
+        _, self.anomalies = self.csv("anomalies.csv", [*columns, *FEATURES])
+        _, self.hybrid = self.csv(
+            "hybrid.csv", [*columns, "decision", "model_flag", "rules", *FEATURES]
         )
         self.alert_stream, self.alerts = self.csv(
             "alerts.csv", ["timestamp", "rule_id", "attack", "src", "dst", "evidence"]
