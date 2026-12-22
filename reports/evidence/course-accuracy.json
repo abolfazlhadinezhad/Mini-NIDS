@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "reference_sha256": "e139c453c4ada2653aca360834945610961a817a5de0fb54e7c82009788a2668",
+  "reference_sha256": "ed8dc2d1a1ce2c5639a5e6cedf755768fe6fe8412c83a0f345dfcfbf962b12ae",
   "reference_tool": "TShark (Wireshark) 4.6.10 (v4.6.10-0-geac916f07299).",
   "method": "Analyst-reviewed tshark records, independent of Mini-NIDS alerts",
   "thresholds": {
@@ -24,17 +24,17 @@
   },
   "overall": {
     "true_alerts": 214,
-    "false_alerts": 560,
-    "unreviewed_alerts": 96,
+    "false_alerts": 630,
+    "unreviewed_alerts": 26,
     "true_positive_intervals": 21,
     "false_negative_intervals": 6,
     "emitted_alerts": 870,
     "reference_intervals": 27,
     "precision_alert_level": null,
-    "precision_reviewed": 0.27648578811369506,
+    "precision_reviewed": 0.25355450236966826,
     "precision_lower_bound": 0.24597701149425288,
-    "precision_upper_bound": 0.3563218390804598,
-    "reviewed_alert_coverage": 0.8896551724137931,
+    "precision_upper_bound": 0.27586206896551724,
+    "reviewed_alert_coverage": 0.9701149425287356,
     "recall_incident_level": 0.7777777777777778,
     "median_detection_delay_seconds": 0.003348
   },
@@ -89,17 +89,17 @@
     },
     "DNS Spoofing": {
       "true_alerts": 175,
-      "false_alerts": 433,
-      "unreviewed_alerts": 70,
+      "false_alerts": 503,
+      "unreviewed_alerts": 0,
       "true_positive_intervals": 10,
       "false_negative_intervals": 2,
       "emitted_alerts": 678,
       "reference_intervals": 12,
-      "precision_alert_level": null,
-      "precision_reviewed": 0.2878289473684211,
+      "precision_alert_level": 0.2581120943952802,
+      "precision_reviewed": 0.2581120943952802,
       "precision_lower_bound": 0.2581120943952802,
-      "precision_upper_bound": 0.3613569321533923,
-      "reviewed_alert_coverage": 0.8967551622418879,
+      "precision_upper_bound": 0.2581120943952802,
+      "reviewed_alert_coverage": 1.0,
       "recall_incident_level": 0.8333333333333334,
       "median_detection_delay_seconds": 0.0
     }
@@ -504,17 +504,17 @@
         },
         "DNS Spoofing": {
           "true_alerts": 175,
-          "false_alerts": 433,
-          "unreviewed_alerts": 70,
+          "false_alerts": 503,
+          "unreviewed_alerts": 0,
           "true_positive_intervals": 10,
           "false_negative_intervals": 2,
           "emitted_alerts": 678,
           "reference_intervals": 12,
-          "precision_alert_level": null,
-          "precision_reviewed": 0.2878289473684211,
+          "precision_alert_level": 0.2581120943952802,
+          "precision_reviewed": 0.2581120943952802,
           "precision_lower_bound": 0.2581120943952802,
-          "precision_upper_bound": 0.3613569321533923,
-          "reviewed_alert_coverage": 0.8967551622418879,
+          "precision_upper_bound": 0.2581120943952802,
+          "reviewed_alert_coverage": 1.0,
           "recall_incident_level": 0.8333333333333334,
           "median_detection_delay_seconds": 0.0
         }
@@ -846,22 +846,17 @@
         {
           "attack": "DNS Spoofing",
           "rule": "DNS-2",
-          "reason": "Correlated response from established gateway MAC with a nonredirected A answer.",
-          "count": 426
+          "reason": "Correlated response from established gateway MAC with a nonredirected A answer or a decoded PTR, AAAA or HTTPS response.",
+          "count": 496
         },
         {
           "attack": "DNS Spoofing",
           "rule": "DNS-3",
-          "reason": "Correlated response from established gateway MAC with a nonredirected A answer.",
+          "reason": "Correlated response from established gateway MAC with a nonredirected A answer or a decoded PTR, AAAA or HTTPS response.",
           "count": 7
         }
       ],
       "unreviewed_rules": [
-        {
-          "attack": "DNS Spoofing",
-          "rule": "DNS-2",
-          "count": 70
-        },
         {
           "attack": "Port Scan",
           "rule": "SCAN-UDP",
@@ -870,17 +865,17 @@
       ],
       "metrics": {
         "true_alerts": 181,
-        "false_alerts": 433,
-        "unreviewed_alerts": 96,
+        "false_alerts": 503,
+        "unreviewed_alerts": 26,
         "true_positive_intervals": 16,
         "false_negative_intervals": 5,
         "emitted_alerts": 710,
         "reference_intervals": 21,
         "precision_alert_level": null,
-        "precision_reviewed": 0.2947882736156352,
+        "precision_reviewed": 0.2646198830409357,
         "precision_lower_bound": 0.2549295774647887,
-        "precision_upper_bound": 0.3901408450704225,
-        "reviewed_alert_coverage": 0.8647887323943662,
+        "precision_upper_bound": 0.2915492957746479,
+        "reviewed_alert_coverage": 0.9633802816901409,
         "recall_incident_level": 0.7619047619047619,
         "median_detection_delay_seconds": 0.0
       }
