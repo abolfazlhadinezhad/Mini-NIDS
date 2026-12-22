@@ -51,6 +51,7 @@ const courseNames = {
   "benign-2": "benign2.pcap",
   slowloris: "DoS-slowloris-stu.pcap",
 };
+const slowlorisCourseRun = "course-slowloris-final";
 const fixed = [
   {
     id: "sample-dns",
@@ -61,7 +62,9 @@ const fixed = [
   },
 ];
 for (const [id, name] of Object.entries(courseNames)) {
-  for (const run of ["course-dns-precision-final", "course-final-2026-12-13"]) {
+  const runs = ["course-dns-precision-final", "course-final-2026-12-13"];
+  if (id === "slowloris") runs.unshift(slowlorisCourseRun);
+  for (const run of runs) {
     const directory = path.join(root, "outputs", run, "analysis", id);
     if (
       !["stats.json", "alerts.csv", "timeseries.csv", "run.json"].every((file) =>
@@ -244,6 +247,20 @@ app.get("/api/evaluation/dns-comparison", async (_req, res) => {
     return res.status(404).json({ error: "The DNS comparison is not available." });
   }
   res.json(await readJson(file));
+});
+
+app.get("/api/evaluation/slowloris", async (_req, res) => {
+  const file = path.join(root, "reports", "evidence", "course-slowloris.json");
+  if (!existsSync(file)) {
+    return res.status(404).json({ error: "Slowloris course results are unavailable." });
+  }
+  const run = fixed.find(({ id }) => id === "course-slowloris");
+  res.json({
+    ...(await readJson(file)),
+    alert_run_id: run?.directory === path.join(root, "outputs", slowlorisCourseRun, "analysis", "slowloris")
+      ? run.id
+      : null,
+  });
 });
 
 registerLiveRoutes(app, { root, python, runsPath, active, save });

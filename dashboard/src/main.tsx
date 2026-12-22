@@ -135,6 +135,11 @@ function App() {
       document.getElementById(section)?.scrollIntoView({ behavior: "smooth" });
     });
   }
+  function openSlowlorisAlerts(id: string, rule: string) {
+    selectRun(id);
+    setRule(rule);
+    navigate("alerts");
+  }
   async function openLiveResults(id: string) {
     const result = await api<Run>(`/api/runs/${id}`);
     setRuns((items) => [
@@ -264,7 +269,7 @@ function App() {
         {nav === "live" ? (
           <LiveMonitor onResults={openLiveResults} />
         ) : nav === "evaluation" ? (
-          <CourseEvaluation />
+          <CourseEvaluation openSlowlorisAlerts={openSlowlorisAlerts} />
         ) : (
           <main id="overview" className="content">
             <section className="page-heading">
