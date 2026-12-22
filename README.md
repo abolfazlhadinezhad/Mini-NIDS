@@ -7,8 +7,9 @@ vertical TCP/UDP scans, SYN floods and DNS spoofing.
 **University dataset:** the seven supplied captures in ignored `DataSet/` are
 the required project inputs. The course runner preserves their originals,
 normalizes disguised PCAPNG files and records hashes and full analysis outputs.
-Independent incident labels and threshold calibration remain pending; missing
-labels produce null accuracy metrics. Optional live capture and Slowloris
+The [independent course evaluation](reports/COURSE_ACCURACY.md) compares
+the detector with reviewed packet evidence, including uncertain alert outcomes.
+Held-out calibration remains pending. Optional live capture and Slowloris
 detection are not implemented.
 
 ## Visual walkthrough
@@ -79,7 +80,8 @@ and [engineering report](reports/Mini-NIDS-Engineering-Report.pdf).
 
 An optional React/TypeScript dashboard and local Node.js/Express API provide
 PCAP upload and offline analysis, traffic charts, searchable alert evidence,
-and PDF reports. The dashboard includes a small synthetic example and can open
+and PDF reports, plus a course evaluation page with reviewed precision, recall,
+and per-incident evidence. The dashboard includes a small synthetic example and can open
 the saved university results when available. See the [dashboard guide](dashboard/README.md)
 for installation and usage.
 

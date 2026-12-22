@@ -1,8 +1,9 @@
 # Implementation status
 
-Updated: 2026-12-13. Mandatory offline implementation delivered. All seven
+Updated: 2026-12-22. Mandatory offline implementation delivered. All seven
 university captures are now supplied in DataSet/ and used by the course runner;
-independent incident labels and held-out accuracy evaluation remain pending.
+an incident evaluation using partial independent packet review is available. Exhaustive
+labels and held-out validation remain pending.
 
 - Repository inspected: clean `main`, baseline 0fe5f48; correct origin and identity.
 - All 22 specification pages read and visually inspected, including tables,
@@ -27,7 +28,8 @@ independent incident labels and held-out accuracy evaluation remain pending.
   benign captures produce zero alerts after the correction.
 - tshark is available as a workspace-local ignored portable tool; no capture
   driver was installed and no attack/replay packets were transmitted.
-- Academic dataset metrics: **not measured**, no claim of validated accuracy.
+- Academic dataset review: 27 reviewed incidents, 21 detected (77.8% recall);
+  214 true, 630 false and 26 unreviewed alerts. See reports/COURSE_ACCURACY.md.
 
 ## Deliverables
 
@@ -39,9 +41,10 @@ assets without payloads, secrets or course datasets.
 
 ## Outstanding academic work
 
-E01/E03: independently label exact course incident intervals/participants for
-precision, recall and onset delay. E04: calibrate/freeze thresholds on development
-data before held-out validation and inspect remaining cross-family alerts.
+E01/E03: 27 packet-reviewed incident references and partial alert adjudication
+are recorded in reports/COURSE_ACCURACY.md. E04: the 10/20/40 threshold experiment
+is measured; calibrate thresholds before held-out validation and adjudicate the
+remaining alerts.
 Cross-file counts, scan threshold sensitivity, benign baselines, independent
 field comparison and E05 largest-file benchmark are now recorded in
 reports/COURSE_DATASET.md. R01: analyst screenshots remain pending.

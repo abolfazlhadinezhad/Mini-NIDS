@@ -80,7 +80,12 @@ so label the victim rather than trusting every source. ARP-1 src is the claimant
 MAC and dst the ARP target IP. DNS alert src is the claimed resolver IP; L2
 evidence is essential for attribution.
 
+The [course accuracy review](../reports/COURSE_ACCURACY.md) documents the actual
+partial reference catalog, packet-level review, metrics, and reproduction commands
+for the supplied university files. Remaining unadjudicated alerts stay unknown.
+
 ## Synthetic evidence
+
 
 tools.generate_fixtures builds five small independent Scapy captures: benign,
 ARP conflict, SYN-style port scan, distributed-source SYN flood, and a two-stage

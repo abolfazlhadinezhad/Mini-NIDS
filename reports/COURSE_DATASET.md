@@ -118,8 +118,9 @@ Rebuild the measured PDF with the saved local analysis outputs (fresh PDF path):
 The nine-page report's text bounds were checked and its new course appendix
 and real SYN traffic plot were rendered and visually inspected.
 
-No independent incident reference JSON was supplied. All course accuracy
-entries are null; precision, recall and onset delay are not inferred from
-names or detector alerts. Specific frame inspection is not exhaustive ground
-truth. Annotate intervals/participants before tuning and held-out evaluation.
-Live capture and a dedicated Slowloris detector remain optional extensions.
+The original course summary has null accuracy fields because no independent
+labels were supplied at that time. A subsequent [packet review and accuracy
+evaluation](COURSE_ACCURACY.md) records 27 independently reviewed incidents,
+alert precision, incident recall, onset delays, and remaining uncertain alerts.
+Held-out tuning and exhaustive labels remain outstanding. Live capture and a
+dedicated Slowloris detector remain optional extensions.
