@@ -105,7 +105,9 @@ for (const entry of await readdir(runsPath, { withFileTypes: true })) {
         ...run,
         status: "failed",
         error:
-          "Analysis was interrupted by a server restart. Upload the capture again.",
+          run.mode === "live"
+            ? "Live capture was interrupted by a server restart. Start a new session."
+            : "Analysis was interrupted by a server restart. Upload the capture again.",
       });
     else stored.set(run.id, run);
   } catch (error) {
