@@ -12,13 +12,13 @@ const ruleDescriptions: Record<string, string> = {
   "DNS-3":
     "The response conflicts with the client's learned DNS path or follows a disputed next hop.",
   "SYN-1":
-    "High SYN attempt rate with an elevated incomplete connection ratio.",
+    "High SYN rate and incomplete handshakes. Across many closed ports, the rate must remain high after counting verified refusals separately.",
   "HTTP-1":
     "Several established connections from one client kept their first HTTP headers incomplete while sending more header bytes.",
   "SCAN-TCP":
     "Distinct destination TCP ports exceeded the configured scan threshold.",
   "SCAN-UDP":
-    "Distinct destination UDP ports exceeded the configured scan threshold.",
+    "Many destination ports received UDP probes. Recognizable DNS replies, including partial captures, are excluded.",
   "SCAN-1": "TCP probing with SYN-ACK responses followed by initiator resets.",
   "SCAN-2": "TCP probing with completed connection handshakes.",
   "SCAN-3": "UDP probing supported by matched ICMP port-unreachable replies.",
