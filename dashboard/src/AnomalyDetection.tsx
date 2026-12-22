@@ -209,7 +209,7 @@ function WindowExplorer({ run }: { run: Run }) {
         <div aria-live="polite">
           {summary && (
             <>
-              <strong>{fmt(summary.flagged)} of {fmt(summary.windows)} windows flagged</strong>
+              <strong>Model flagged {fmt(summary.flagged)} of {fmt(summary.windows)} windows</strong>
               <p>{summary.decisions
                 ? `${fmt(summary.decisions.rule ?? 0)} rule only · ${fmt(summary.decisions.corroborated ?? 0)} both · ${fmt(summary.decisions.review ?? 0)} model only`
                 : `V1 cutoff ${summary.threshold.toFixed(5)}`} · 30-second windows</p>
@@ -258,7 +258,7 @@ function WindowExplorer({ run }: { run: Run }) {
               <tr key={index}>
                 <td className="timestamp">{utc(item.start).slice(0, 19)}</td>
                 <td>{item.protocol}</td><td>{item.src}</td><td>{item.dst}</td>
-                <td>{item.decision === "corroborated" ? "Both" : item.decision === "rule" ? "Rule" : "Review"}
+                <td>{!item.decision ? "Model flag" : item.decision === "corroborated" ? "Both" : item.decision === "rule" ? "Rule" : "Review"}
                   {item.rules && <div className="muted">{item.rules}</div>}</td>
                 <td><strong>{Number(item.score).toFixed(5)}</strong> / {Number(item.threshold ?? summary?.threshold).toFixed(5)}</td>
                 <td>
@@ -342,7 +342,10 @@ export function AnomalyDetection({ runs, selected, selectRun }: {
   useEffect(() => {
     const controller = new AbortController();
     api<Comparison>("/api/evaluation/anomaly", { signal: controller.signal })
-      .then(setComparison)
+      .then((result) => {
+        if (!result.before) throw new Error("This server has V1 results. Restart the dashboard server to load Hybrid V2.");
+        setComparison(result);
+      })
       .catch((failure) => {
         if (!controller.signal.aborted) setError(failure.message);
       });
@@ -402,6 +405,14 @@ export function AnomalyDetection({ runs, selected, selectRun }: {
                   </tr>
                 ))}
               </tbody>
+              <tfoot>
+                <tr>
+                  <th>Total</th>
+                  <th>{fmt(comparison.captures.reduce((n, c) => n + c.previous_rule_alerts, 0))} → {fmt(comparison.rule_metrics.emitted_alerts)}</th>
+                  <th>{fmt(comparison.captures.reduce((n, c) => n + c.windows, 0))}</th>
+                  <th>{fmt(comparison.captures.reduce((n, c) => n + c.previous_flagged, 0))} → {fmt(comparison.captures.reduce((n, c) => n + c.flagged, 0))}</th>
+                </tr>
+              </tfoot>
             </table>
           </div>
         </section>
