@@ -14,8 +14,16 @@ not authenticated attribution. All keys include VLAN IDs (PCP/DEI excluded).
 | SCAN-3 | UDP scan with at least 20 ICMP type 3/code 3 responses matched to the quoted original source/destination IP and UDP ports. | Quoted packets are not fresh DNS/TCP traffic. ICMP rate limiting and asymmetric visibility lower confidence and recall. |
 | SYN-1 | Destination-IP aggregation over a 10 s rolling counter; at least 100 unique observed SYN attempts/s and at least 0.8 estimated incomplete ratio. SYN-ACK/completion/reset counters and current flags, payload/wire size are exported. | Startup bursts and flash crowds can be large. Require both rate and completion asymmetry; deduplicate retained SYN retransmissions. Tune on the measured benign interval. Asymmetry and eviction can bias estimates. |
 | DNS-1 | Two conflicting semantic answer sets in the same exact query transaction. Match VLAN/client IP+port/resolver IP+port/ID/all questions; ignore answer order and TTL changes. | ID reuse, load balancing and retransmissions do not alone prove spoofing. New queries reset completed transaction context; identical answers are suppressed. Genuine variable duplicate answers may still alert. |
-| DNS-2 | Correlated DNS response source MAC conflicts with a stable ARP mapping for that exact resolver IP. | Remote resolvers normally use the local next hop MAC. Never compare that MAC with an imaginary remote ARP entry. Genuine local failover can still alert. |
-| DNS-3 | Correlated resolver-IP response arrives from a different Ethernet source after two consistent prior observed responses. | Alternate paths, routers, NIC failover and MAC randomization can change L2 identity. History is per resolver, not an assumed default gateway; exact query match and repeated history reduce noise. |
+| DNS-2 | A correlated DNS response differs from the query's Ethernet next hop when a stable ARP binding agrees with that hop, or follows a next hop with repeated, disputed unicast ARP claims for the resolver IP. | A new path by itself is insufficient. A response returning from the established path after a disputed query redirect is allowed. |
+| DNS-3 | A response differs from the query's next hop and the history of two consistent prior transactions for that client and resolver, or follows a disputed next hop evidenced by targeted ARP replies. The latter also covers remote resolvers. | Scope path history to the client and resolver. Count each transaction once and exclude disputed paths from the baseline. Asymmetric capture and missing ARP evidence can reduce recall. |
+
+A disputed next hop requires repeated unsolicited unicast claims addressed to
+the querying client, plus a competing MAC for the claimed IP. The competing
+MAC can come from the stable ARP incumbent or a reply to an observed ARP request.
+A solicited reply is corroborating evidence and does not authenticate its sender.
+The packet must match the DNS transaction and return to the query's source MAC
+for DNS-2 and DNS-3. Both ARP evidence tables and the client path history use
+the configured ARP expiry and the existing mapping capacity.
 
 ## Window, expiry and aggregation semantics
 
