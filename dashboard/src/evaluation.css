@@ -2,6 +2,22 @@
   display: grid;
   gap: 18px;
 }
+.dns-comparison details {
+  border-top: 1px solid #e6eded;
+}
+.dns-comparison summary {
+  padding: 12px 19px;
+  color: #45616c;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dns-comparison-scope {
+  padding: 12px 19px;
+  color: #627882;
+  font-size: 12px;
+  line-height: 1.5;
+}
 .evaluation-content .page-heading {
   margin-bottom: 0;
 }

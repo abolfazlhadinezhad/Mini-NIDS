@@ -6,8 +6,9 @@ const ruleDescriptions: Record<string, string> = {
     "Conflicting unsolicited ARP replies and a previously stable mapping.",
   "DNS-1": "Conflicting DNS answers observed for the same transaction.",
   "DNS-2":
-    "DNS response MAC differs from a stable ARP mapping for the resolver.",
-  "DNS-3": "DNS response MAC differs from the learned resolver identity.",
+    "The DNS response path is inconsistent with resolver-specific ARP evidence.",
+  "DNS-3":
+    "The response conflicts with the client's learned DNS path or follows a disputed next hop.",
   "SYN-1":
     "High SYN attempt rate with an elevated incomplete connection ratio.",
   "SCAN-TCP":

@@ -10,10 +10,11 @@ import {
   LoaderCircle,
   Target,
 } from "lucide-react";
-import { api, fmt, utc } from "./shared";
+import { api, duration, fmt, percent, utc } from "./shared";
+import { DnsComparison } from "./DnsComparison";
 import "./evaluation.css";
 
-type Metrics = {
+export type Metrics = {
   true_alerts: number;
   false_alerts: number;
   unreviewed_alerts: number;
@@ -71,14 +72,6 @@ type Evaluation = {
   limitations: string[];
 };
 
-const percent = (value: number | null) =>
-  value === null ? "—" : `${(value * 100).toFixed(1)}%`;
-const duration = (value: number | null) =>
-  value === null
-    ? "—"
-    : value < 1
-      ? `${(value * 1000).toFixed(1)} ms`
-      : `${value.toFixed(2)} s`;
 const attacks = ["ARP Spoofing", "Port Scan", "SYN Flood", "DNS Spoofing"];
 
 function CourseMetrics({ data }: { data: Evaluation }) {
@@ -606,6 +599,7 @@ export function CourseEvaluation() {
             </div>
             <span>tshark evidence</span>
           </div>
+          <DnsComparison />
           <CourseMetrics data={data} />
           <AttackBreakdown data={data} />
           <AttackMetrics data={data} />
