@@ -75,6 +75,14 @@ and [engineering report](reports/Mini-NIDS-Engineering-Report.pdf).
 
 ![PowerShell showing 136 passing tests and successful Ruff lint and format checks](docs/images/validation.png)
 
+## Web dashboard
+
+An optional React/TypeScript dashboard and local Node.js/Express API provide
+PCAP upload and offline analysis, traffic charts, searchable alert evidence,
+and PDF reports. The dashboard includes a small synthetic example and can open
+the saved university results when available. See the [dashboard guide](dashboard/README.md)
+for installation and usage.
+
 ## Installation and analysis
 
 Python 3.11+. Offline runtime requires only the standard library.

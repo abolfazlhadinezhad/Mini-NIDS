@@ -54,3 +54,7 @@ dist/
 
 # Local presentation fonts
 /fonts/
+
+# Dashboard dependencies and local build
+node_modules/
+!/dashboard/sample/dns.pcap

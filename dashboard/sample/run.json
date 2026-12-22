@@ -1,0 +1,29 @@
+{
+  "checksum_policy": "raw values retained; no checksum-based attack verdicts",
+  "config": {
+    "active_timeout": 300.0,
+    "alert_cooldown": 10.0,
+    "arp_conflicts": 3,
+    "arp_stable_observations": 2,
+    "arp_timeout": 300.0,
+    "dns_timeout": 10.0,
+    "idle_timeout": 60.0,
+    "max_flows": 20000,
+    "max_mappings": 4096,
+    "max_packet_bytes": 1048576,
+    "max_queries": 10000,
+    "max_rule_keys": 1024,
+    "max_window_items": 256,
+    "scan_ports": 20,
+    "syn_incomplete_ratio": 0.8,
+    "syn_rate": 100.0,
+    "window_seconds": 10.0
+  },
+  "error": null,
+  "fragment_policy": "counted; transport dissection skipped; no reassembly",
+  "input": "dns.pcap",
+  "mode": "offline",
+  "status": "complete",
+  "timestamp_unit": "Unix seconds; decimal nanosecond precision",
+  "version": "0.1.0"
+}
