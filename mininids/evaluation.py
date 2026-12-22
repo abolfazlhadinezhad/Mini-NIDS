@@ -24,6 +24,10 @@ class Reference:
 def load_references(path):
     with open(path, encoding="utf-8") as stream:
         raw = json.load(stream)
+    return parse_references(raw)
+
+
+def parse_references(raw):
     if not isinstance(raw, list):
         raise ValueError("reference must be an array of incident intervals")
     refs, seen = [], set()
@@ -61,6 +65,15 @@ def load_references(path):
     return refs
 
 
+def matches(ref, row, timestamp, margin=Decimal(0)):
+    return (
+        ref.attack == row["attack"]
+        and ref.start - margin <= timestamp <= ref.end + margin
+        and (ref.src is None or ref.src == row["src"])
+        and (ref.dst is None or ref.dst == row["dst"])
+    )
+
+
 def evaluate(alerts_path, references, margin=Decimal(0)):
     margin = Decimal(str(margin))
     if not margin.is_finite() or margin < 0:
@@ -72,14 +85,7 @@ def evaluate(alerts_path, references, margin=Decimal(0)):
             timestamp = Decimal(row["timestamp"])
             if not timestamp.is_finite() or row["attack"] not in counters:
                 raise ValueError("invalid alert timestamp/attack")
-            candidates = [
-                r
-                for r in references
-                if r.attack == row["attack"]
-                and r.start - margin <= timestamp <= r.end + margin
-                and (r.src is None or r.src == row["src"])
-                and (r.dst is None or r.dst == row["dst"])
-            ]
+            candidates = [r for r in references if matches(r, row, timestamp, margin)]
             if candidates:
                 # A single alert matches one incident, chosen deterministically.
                 ref = min(candidates, key=lambda r: (abs(timestamp - r.start), r.incident_id))
