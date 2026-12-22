@@ -6,14 +6,16 @@ const accent = "#176d73";
 const number = (value) => Number(value ?? 0).toLocaleString("en-US");
 
 function comparisonPage(doc, comparison) {
-  const { model, overall, captures, by_attack, benign_test: benign, before, rule_metrics: metrics } = comparison;
+  const { overall, captures, by_attack, before, rule_metrics: metrics, precision } = comparison;
+  const baseline = precision.baseline;
+  const pct = value => value == null ? "N/A" : (100 * value).toFixed(1) + "%";
   doc.x = 42;
   doc.y = 42;
   doc.font("Helvetica-Bold").fontSize(11).fillColor(accent)
     .text("MINI-NIDS / UNIVERSITY CAPTURES");
-  doc.moveDown(0.5).fillColor(ink).fontSize(23).text("Hybrid detection  /  V1 to V2");
+  doc.moveDown(0.5).fillColor(ink).fontSize(23).text("Hybrid detection  /  Rule precision");
   doc.moveDown(0.4).font("Helvetica").fontSize(11).text(
-    `Combined coverage rose from ${before.overall.combined} to ${overall.combined} of ${overall.references} reviewed incidents. ARP-2 detected ${overall.arp_recovered} previously missed incidents. The V2 model overlapped ${overall.model} incidents, adding ${overall.model_only} beyond the updated rules.`,
+    `Reviewed false alerts fell from ${baseline.false_alerts} to ${metrics.false_alerts}. The revised rules detected ${overall.rules} of ${overall.references} reviewed incidents, with ${precision.lost_incidents.length} earlier detections lost. Both runs used the same captures, labels and model.`,
     { lineGap: 3 },
   );
   function row(values, widths, heading = false) {
@@ -32,32 +34,43 @@ function comparisonPage(doc, comparison) {
     doc.y = y + 22;
   }
   doc.moveDown();
-  const incidentColumns = [120, 60, 110, 110, 110];
-  row(["Attack family", "Total", "Model V1 / V2", "Rules V1 / V2", "Union V1 / V2"], incidentColumns, true);
+  const widths = [180, 95, 95, 140];
+  row(["Rule alerts", "V2", "V2.1", "Change"], widths, true);
+  for (const [label, key] of [["All alerts", "emitted_alerts"], ["Confirmed", "true_alerts"],
+    ["False", "false_alerts"], ["Unreviewed", "unreviewed_alerts"]]) {
+    row([label, baseline[key], metrics[key], metrics[key] - baseline[key]], widths);
+  }
+  row(["Reviewed precision", pct(baseline.precision_reviewed), pct(metrics.precision_reviewed),
+    "Reviewed subset only"], widths);
+  row(["Detected incidents", baseline.true_positive_intervals + " / " + baseline.reference_intervals,
+    metrics.true_positive_intervals + " / " + metrics.reference_intervals, "Same references"], widths);
+  doc.moveDown().fontSize(10).text(
+    Object.entries(precision.false_by_rule).map(([rule, counts]) =>
+      `${rule} false alerts: ${counts.before} to ${counts.after}`).join("     |     "),
+  );
+  doc.moveDown(0.5).text(
+    "UDP scan detection recognizes partial DNS replies. SYN flood detection accounts for verified connection refusals across many ports. The same V2 forest flags remain available for review.",
+    { lineGap: 2 },
+  );
+  doc.moveDown().font("Helvetica-Bold").fontSize(13).text("Incident coverage");
+  doc.moveDown(0.4);
+  const columns = [120, 55, 110, 110, 115];
+  row(["Family", "Total", "Model V1 / V2", "Rules V1 / V2.1", "Union V1 / V2.1"], columns, true);
   for (const [family, item] of [...Object.entries(by_attack), ["Overall", overall]]) {
     const old = family === "Overall" ? before.overall : before.by_attack[family];
-    row([family, item.references, ...["model", "rules", "combined"].map(k => old[k] + " / " + item[k])], incidentColumns);
+    row([family, item.references, ...["model", "rules", "combined"].map(k => old[k] + " / " + item[k])], columns);
   }
-  doc.moveDown().font("Helvetica-Bold").fontSize(14).text("Review workload by capture");
-  doc.moveDown(0.5);
-  const captureColumns = [175, 115, 100, 120];
-  row(["Capture", "Alerts V1 / V2", "Windows", "Flags V1 / V2"], captureColumns, true);
+  doc.moveDown().font("Helvetica-Bold").fontSize(13).text("Workload on all captures");
+  doc.moveDown(0.4);
+  const captureColumns = [165, 145, 85, 115];
+  row(["Capture", "Alerts V1 / V2 / V2.1", "Windows", "Flags V1 / V2"], captureColumns, true);
   for (const item of captures) {
-    row([item.file, number(item.previous_rule_alerts) + " / " + number(item.rule_alerts),
+    row([item.file, [item.previous_rule_alerts, item.baseline_rule_alerts, item.rule_alerts].map(number).join(" / "),
       number(item.windows), number(item.previous_flagged) + " / " + number(item.flagged)], captureColumns);
   }
-  doc.moveDown().font("Helvetica-Bold").fontSize(14).text("What the comparison measures");
-  doc.moveDown(0.4).font("Helvetica").fontSize(10.5).text(
-    `Of ${metrics.emitted_alerts} V2 rule alerts, ${metrics.true_alerts} matched reviewed attacks, ${metrics.false_alerts} were false and ${metrics.unreviewed_alerts} remain unreviewed. Precision on reviewed alerts was ${(100 * metrics.precision_reviewed).toFixed(1)}%. In ${(benign.duration_seconds / 60).toFixed(2)} minutes of benign2, rules emitted ${benign.rule_alerts} alerts and the model flagged ${benign.flagged} windows.`,
-    { lineGap: 3 },
-  );
-  doc.moveDown().text(
-    `Model flags require review. We count overlap by time, endpoints and protocol, without assigning an attack type. The original rules plus V2 flags span ${overall.old_rules_v2} incidents. Only four families have partial labels. Slowloris contributes workload counts only.`,
-    { lineGap: 3 },
-  );
-  doc.moveDown().fillColor("#536878").text(
-    `Isolation Forest V2 uses ${model.features.length} features over ${model.window_seconds}-second windows. The first ${number(model.fit_windows)} windows of benign1 trained ${model.trees} trees. The next ${number(model.calibration_windows)} informed protocol cutoffs. Earlier misses and benign2 results influenced development. An independent test requires fresh captures.`,
-    { lineGap: 3 },
+  doc.moveDown().font("Helvetica").fontSize(10).fillColor("#435e6c").text(
+    `With ${metrics.unreviewed_alerts} alerts still unreviewed, full precision lies between ${pct(metrics.precision_lower_bound)} and ${pct(metrics.precision_upper_bound)}. Model coverage measures overlap by time, protocol and endpoints. Slowloris lacks reviewed incidents. These captures informed tuning. Independent validation requires new labeled traffic.`,
+    { lineGap: 2 },
   );
 }
 
