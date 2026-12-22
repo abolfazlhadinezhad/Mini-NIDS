@@ -219,7 +219,7 @@ function App() {
             onClick={() => navigate("anomalies")}
           >
             <Radar size={19} />
-            Anomaly detection
+            Hybrid detection
           </button>
           <button
             className={nav === "live" ? "active" : ""}
@@ -260,7 +260,7 @@ function App() {
               {nav === "evaluation"
                 ? "Course evaluation"
                 : nav === "anomalies"
-                  ? "Anomaly detection"
+                  ? "Hybrid detection"
                 : nav === "live"
                   ? "Live monitor"
                   : "Capture analysis"}
@@ -282,7 +282,7 @@ function App() {
         ) : nav === "anomalies" ? (
           <AnomalyDetection runs={runs} selected={selected} selectRun={selectRun} />
         ) : nav === "evaluation" ? (
-          <CourseEvaluation openSlowlorisAlerts={openSlowlorisAlerts} />
+          <CourseEvaluation openSlowlorisAlerts={openSlowlorisAlerts} openHybrid={() => navigate("anomalies")} />
         ) : (
           <main id="overview" className="content">
             <section className="page-heading">

@@ -61,6 +61,15 @@
 .forest-rules .covered { background: var(--teal); }
 .forest-model .covered { background: #c47a3e; }
 .forest-combined .covered { background: #354e68; }
+.forest-cells .recovered {
+  outline: 2px solid var(--teal);
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 3px white;
+}
+.forest-row:nth-child(even):not(:last-child) {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+}
 .forest-findings, .forest-controls {
   display: flex;
   gap: 18px;
