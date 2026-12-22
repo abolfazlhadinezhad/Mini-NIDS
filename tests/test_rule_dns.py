@@ -1,4 +1,4 @@
-from tests.builders import GATEWAY, MAC, ROGUE, arp, ethernet
+from tests.builders import GATEWAY, MAC, ROGUE, SERVER, arp, ethernet
 from tests.rule_harness import RuleHarness, dns_packet
 
 
@@ -91,6 +91,36 @@ def test_dns_retransmitted_response_cannot_establish_path_history():
     h.feed(dns_packet(2), 1)
     h.feed(dns_packet(2, True, ROGUE), 1.1)
     assert not h.alerts
+
+
+def test_solicited_arp_reply_corroborates_conflict_after_incumbent_is_poisoned():
+    h = Harness()
+    for now in (1, 2):
+        h.feed(ethernet(arp(sender_mac=ROGUE), 0x0806, src=ROGUE, dst=MAC), now)
+
+    # A different client asks for the resolver and gets a directed reply.
+    other_ip, other_mac = "10.0.0.20", "02:00:00:00:00:20"
+    h.feed(
+        ethernet(
+            arp(sender_ip=other_ip, sender_mac=other_mac, target_ip=SERVER, op=1),
+            0x0806,
+            src=other_mac,
+            dst="ff:ff:ff:ff:ff:ff",
+        ),
+        3,
+    )
+    h.feed(
+        ethernet(arp(target_ip=other_ip, target_mac=other_mac), 0x0806, src=GATEWAY, dst=other_mac),
+        3.1,
+    )
+    assert h.arps.mappings.get(((), SERVER), 3.1).mac == ROGUE
+
+    h.feed(dns_packet(1, next_hop=ROGUE), 4)
+    h.feed(dns_packet(1, True), 4.1)
+    assert not h.alerts
+    h.feed(dns_packet(2, next_hop=ROGUE), 5)
+    h.feed(dns_packet(2, True, ROGUE), 5.1)
+    assert h.ids() == {"DNS-2", "DNS-3"}
 
 
 def test_id_collision_on_another_client_port_is_independent():

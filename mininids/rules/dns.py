@@ -15,30 +15,46 @@ class DNSRule:
         self.arp_claims = BoundedTable(
             config.max_mappings, config.arp_timeout, config.arp_timeout * 2
         )
+        self.arp_reply_macs = BoundedTable(
+            config.max_mappings, config.arp_timeout, config.arp_timeout * 2
+        )
 
     def observe_arp(self, packet, now, previous, requested):
         arp = packet.arp
         eth = packet.ethernet
         if (
             arp.operation != 2
-            or requested
             or arp.sender_ip == arp.target_ip
             or arp.sender_mac != eth.src
             or arp.target_mac != eth.dst
         ):
             return
-        key = (scope(packet), arp.target_ip, arp.target_mac, arp.sender_mac)
+        prefix = scope(packet)
+        address = (prefix, arp.sender_ip)
+        if requested:
+            confirmed = self.arp_reply_macs.get(address, now, touch=False)
+            if confirmed is None or confirmed == arp.sender_mac:
+                self.arp_reply_macs.put(address, arp.sender_mac, now)
+            return
+        key = (prefix, arp.target_ip, arp.target_mac, arp.sender_mac)
         claim = self.arp_claims.get(key, now, touch=False)
-        if previous is None or previous.mac == arp.sender_mac:
-            # Keep evidence for an existing claimant if the general ARP table
-            # has since expired and relearned the disputed binding.
-            if claim and claim[0] == arp.sender_ip:
-                self.arp_claims.put(key, claim, now)
-            return
-        if previous.observations < self.config.arp_stable_observations:
-            return
-        count = claim[2] + 1 if claim and claim[0] == arp.sender_ip else 1
-        self.arp_claims.put(key, (arp.sender_ip, previous.mac, count), now)
+        same_claim = claim is not None and claim[0] == arp.sender_ip
+        incumbent = claim[1] if same_claim else None
+        if previous and previous.mac != arp.sender_mac:
+            if previous.observations >= self.config.arp_stable_observations:
+                incumbent = previous.mac
+        count = claim[2] + 1 if same_claim else 1
+        self.arp_claims.put(key, (arp.sender_ip, incumbent, count), now)
+
+    def conflicting_claim(self, prefix, client, client_mac, claimant, now):
+        claim = self.arp_claims.get((prefix, client, client_mac, claimant), now, touch=False)
+        if claim is None or claim[2] < self.config.arp_stable_observations:
+            return None
+        address, incumbent, count = claim
+        confirmed = self.arp_reply_macs.get((prefix, address), now, touch=False)
+        if confirmed and confirmed != claimant:
+            incumbent = confirmed
+        return (address, incumbent, count) if incumbent else None
 
     def process(self, packet, now, tx):
         dns = packet.dns
@@ -98,26 +114,17 @@ class DNSRule:
         ip, eth = packet.ip, packet.ethernet
         path_key = (prefix, ip.dst, tx.query_mac, ip.src)
         known = self.resolver_macs.get(path_key, now, touch=False)
-        response_claim = self.arp_claims.get(
-            (prefix, ip.dst, tx.query_mac, eth.src), now, touch=False
-        )
-        query_claim = self.arp_claims.get(
-            (prefix, ip.dst, tx.query_mac, tx.next_hop_mac), now, touch=False
-        )
+        query_claim = self.conflicting_claim(prefix, ip.dst, tx.query_mac, tx.next_hop_mac, now)
         # A reply on the established path can follow a query sent toward a
         # conflicting claimant. The direction of that mismatch matters.
-        redirected = (
-            eth.src == tx.next_hop_mac
-            and response_claim is not None
-            and response_claim[2] >= self.config.arp_stable_observations
-        )
+        redirected = eth.src == tx.next_hop_mac and query_claim is not None
         unexpected = eth.src != tx.next_hop_mac and query_claim is None
         evidence = {**evidence, "query_next_hop_mac": tx.next_hop_mac}
         if redirected:
             evidence.update(
-                arp_claimed_ip=response_claim[0],
-                arp_incumbent_mac=response_claim[1],
-                arp_conflicting_replies=response_claim[2],
+                arp_claimed_ip=query_claim[0],
+                arp_incumbent_mac=query_claim[1],
+                arp_conflicting_replies=query_claim[2],
             )
 
         # DNS-2 corroborates a local resolver mismatch with stable ARP or
@@ -129,7 +136,7 @@ class DNSRule:
             and mapping.mac == tx.next_hop_mac
             and mapping.observations >= self.config.arp_stable_observations
         )
-        if arp_mismatch or (redirected and response_claim[0] == ip.src):
+        if arp_mismatch or (redirected and query_claim[0] == ip.src):
             arp_evidence = (
                 {"arp_mac": mapping.mac, "arp_observations": mapping.observations}
                 if arp_mismatch
@@ -161,6 +168,6 @@ class DNSRule:
                 {**evidence, **path_evidence},
                 key,
             )
-        if eth.src == tx.next_hop_mac and response_claim is None and tx.answers is None:
+        if eth.src == tx.next_hop_mac and query_claim is None and tx.answers is None:
             observations = known[1] + 1 if known and known[0] == eth.src else 1
             self.resolver_macs.put(path_key, (eth.src, observations), now)
