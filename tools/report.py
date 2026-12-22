@@ -42,6 +42,7 @@ def build_report(
     slowloris_results=None,
     anomaly_results=None,
     hybrid_results=None,
+    precision_results=None,
 ):
     suite = json.loads(Path(suite_path).read_text())
     comparison = json.loads(Path(comparison_path).read_text())
@@ -631,6 +632,84 @@ def build_report(
             ]
         )
 
+    if precision_results:
+        result = json.loads(Path(precision_results).read_text(encoding="utf-8"))
+        audit = result["precision"]
+        old, new = audit["baseline"], result["rule_metrics"]
+        rows = [["Rule evaluation", "Hybrid V2", "Hybrid V2.1"]]
+        for label, field in (
+            ("Emitted alerts", "emitted_alerts"),
+            ("Matched alerts", "true_alerts"),
+            ("Reviewed false alerts", "false_alerts"),
+            ("Unreviewed alerts", "unreviewed_alerts"),
+        ):
+            rows.append([label, old[field], new[field]])
+        rows.append(["Reviewed precision", *[percent(m["precision_reviewed"]) for m in (old, new)]])
+        rows.append(
+            [
+                "Reviewed incidents detected",
+                *[
+                    f"{m['true_positive_intervals']} / {m['reference_intervals']}"
+                    for m in (old, new)
+                ],
+            ]
+        )
+        for name, counts in audit["false_by_rule"].items():
+            rows.append([f"{name} false alerts", counts["before"], counts["after"]])
+        story.extend(
+            [
+                PageBreak(),
+                Paragraph("Appendix J. Reducing false alerts", styles["Heading1"]),
+                body(
+                    f"Both versions analyzed {sum(c['packets'] for c in result['captures']):,} "
+                    "packets using identical course references and Isolation Forest outputs. "
+                    f"False alerts in review fell from {old['false_alerts']} "
+                    f"to {new['false_alerts']}. "
+                    f"Comparing individual incident IDs found {len(audit['lost_incidents'])} "
+                    "previous detections lost."
+                ),
+                table(rows, [240, 130, 130]),
+                Spacer(1, 10),
+                Paragraph("What changed in the detector", styles["Heading2"]),
+                body(
+                    "SCAN-UDP now checks partial DNS responses before counting destination ports. "
+                    "It examines the UDP length, response header and visible question labels. "
+                    "The packet remains marked as truncated. Source port 53 alone is insufficient."
+                ),
+                body(
+                    "SYN-1 tracks destination refusals that acknowledge a recorded connection "
+                    "attempt. When refusals span many ports, the remaining attempt rate must "
+                    "still reach the flood threshold. The scan detector continues to evaluate "
+                    "the original traffic."
+                ),
+            ]
+        )
+        rows = [["Capture", "Alerts V2", "Alerts V2.1", "False V2", "False V2.1"]]
+        for item in result["captures"]:
+            rows.append(
+                [
+                    item["file"],
+                    item["baseline_rule_alerts"],
+                    item["rule_alerts"],
+                    item["baseline_false_alerts"],
+                    item["false_alerts"],
+                ]
+            )
+        story.extend(
+            [
+                table(rows, [160, 85, 85, 85, 85]),
+                Spacer(1, 10),
+                Paragraph("Limits of the result", styles["Heading2"]),
+                body(
+                    f"With {new['unreviewed_alerts']} unresolved alerts, full precision lies "
+                    f"between {percent(new['precision_lower_bound'])} and "
+                    f"{percent(new['precision_upper_bound'])}. Reviewed precision excludes these "
+                    "alerts. Slowloris has no reviewed incidents. The same captures informed "
+                    "tuning, so independent validation requires newly labeled traffic."
+                ),
+            ]
+        )
+
     def decorate(canvas, document):
         canvas.saveState()
         canvas.setFont("Helvetica", 8)
@@ -671,6 +750,7 @@ def main():
         "slowloris-results",
         "anomaly-results",
         "hybrid-results",
+        "precision-results",
     ):
         parser.add_argument("--" + name, type=Path)
     parser.add_argument("--date", type=date.fromisoformat, help="report date in local timezone")
@@ -692,6 +772,7 @@ def main():
         args.slowloris_results,
         args.anomaly_results,
         args.hybrid_results,
+        args.precision_results,
     )
     print(f"Created {args.out}")
 
