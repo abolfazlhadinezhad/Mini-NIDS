@@ -53,15 +53,16 @@ export async function listAlerts(directory, filters, page, limit) {
   return { items, total, page, limit };
 }
 
-export async function listAnomalies(directory, page, search) {
+export async function listAnomalies(directory, page, search, hybrid = false) {
   const stats = await readJson(path.join(directory, "stats.json"));
   if (!stats.anomaly) return { summary: null, items: [], total: 0 };
   const limit = 10;
   const offset = (page - 1) * limit;
   const items = [];
   let total = 0;
-  for await (const row of csvRows(path.join(directory, "anomalies.csv"))) {
-    if (search && ![row.src, row.dst, row.protocol].some(
+  const file = hybrid && stats.anomaly.decisions ? "hybrid.csv" : "anomalies.csv";
+  for await (const row of csvRows(path.join(directory, file))) {
+    if (search && ![row.src, row.dst, row.protocol, row.rules ?? "", row.decision ?? ""].some(
       (field) => field.toLowerCase().includes(search),
     )) continue;
     if (total >= offset && items.length < limit) items.push(row);

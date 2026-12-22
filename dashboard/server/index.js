@@ -53,7 +53,8 @@ const courseNames = {
 };
 const slowlorisCourseRun = "course-slowloris-final";
 const forestCourseRun = "course-forest";
-const comparisonFile = path.join(root, "reports", "evidence", "course-anomaly.json");
+const hybridCourseRun = "course-hybrid-final";
+const comparisonFile = path.join(root, "reports", "evidence", "course-hybrid.json");
 const fixed = [
   {
     id: "sample-dns",
@@ -66,7 +67,7 @@ const fixed = [
 for (const [id, name] of Object.entries(courseNames)) {
   const runs = ["course-dns-precision-final", "course-final-2026-12-13"];
   if (id === "slowloris") runs.unshift(slowlorisCourseRun);
-  runs.unshift(forestCourseRun);
+  runs.unshift(hybridCourseRun, forestCourseRun);
   for (const run of runs) {
     const directory = path.join(root, "outputs", run, "analysis", id);
     if (
@@ -221,7 +222,7 @@ app.get("/api/runs/:id/overview", findRun, requireComplete, async (req, res) =>
 app.get("/api/runs/:id/anomalies", findRun, requireComplete, async (req, res) => {
   const page = Math.max(1, Math.min(1000000, Math.trunc(Number(req.query.page) || 1)));
   const search = getFilters(req.query).search.toLowerCase();
-  res.json(await listAnomalies(req.run.directory, page, search));
+  res.json(await listAnomalies(req.run.directory, page, search, req.query.mode === "hybrid"));
 });
 app.get(["/api/evaluation/anomaly", "/api/evaluation/anomaly/report"], async (req, res) => {
   if (!existsSync(comparisonFile)) {
@@ -274,7 +275,7 @@ app.get("/api/evaluation/slowloris", async (_req, res) => {
   const run = fixed.find(({ id }) => id === "course-slowloris");
   res.json({
     ...(await readJson(file)),
-    alert_run_id: [slowlorisCourseRun, forestCourseRun].some(
+    alert_run_id: [slowlorisCourseRun, forestCourseRun, hybridCourseRun].some(
       (name) => run?.directory === path.join(root, "outputs", name, "analysis", "slowloris"),
     ) ? run.id : null,
   });
