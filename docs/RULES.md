@@ -1,12 +1,13 @@
 # Detection rule catalog
 
-All identities come from observed traffic. Defaults are engineering examples,
-not calibrated course-dataset thresholds. Alerts indicate suspicious behavior,
-not authenticated attribution. All keys include VLAN IDs (PCP/DEI excluded).
+All identities come from observed traffic. Course findings informed DNS
+refinements and ARP-2. Alerts indicate suspicious behavior. All keys include
+VLAN IDs (PCP/DEI excluded).
 
 | Rule | Protocol justification and evidence | Similar benign behavior and mitigation |
 |---|---|---|
 | ARP-1 | At least 3 unsolicited, nongratuitous replies in 10 s conflict with an incumbent observed at least twice. ARP lacks sender authentication. Evidence includes claimed IP, old/new MAC, observations, count and threshold. | Failover, address reassignment and ARP cache repair can change mappings. Solicited and gratuitous announcements alone are excluded; require prior stability and repetition. Initial observation may itself be poisoned. |
+| ARP-2 | At least 3 unsolicited conflicts in 60 s for the same claimed IP, incumbent, claimant and target. A separate mapping table expires after 30 minutes idle or 60 minutes active. An ARP-1 emission for the episode suppresses ARP-2. | Legitimate failover and reassignment can leave stale incumbents. Require two prior observations, exclude gratuitous and solicited replies and emit once per episode. |
 | SCAN-TCP | At least 20 distinct destination ports per source/destination in 10 s; SYN retransmissions do not increase distinct count. Evidence includes ports, statuses and threshold. | NAT gateways, service discovery, browsers and management systems can fan out. Scope is one destination, count distinct ports, inspect follow-up and tune on benign baseline. This remains heuristic. |
 | SCAN-1 | At least 20 probed open ports return SYN-ACK and receive initiator RST before a valid final ACK. | Health checks may intentionally perform half-open tests. Authorized scanning is indistinguishable by packet mechanics. |
 | SCAN-2 | At least 20 probed ports complete a sequence-checked handshake. | Legitimate clients may use many services. The rule identifies connect-style probing, not intent; compare payload, duration and baseline before attribution. |
@@ -28,7 +29,8 @@ the configured ARP expiry and the existing mapping capacity.
 ## Window, expiry and aggregation semantics
 
 Scan items expire exactly when their last probe age reaches window_seconds.
-Counts for ARP and SYN use 64 fixed buckets across window_seconds; a boundary
+ARP-2 uses a bounded queue of conflict timestamps per episode.
+Counts for ARP-1 and SYN use 64 fixed buckets across window_seconds. A boundary
 bucket can be dropped up to window_seconds/64 early. Counts therefore slightly
 underestimate boundary activity. SYN rate divides by the full window even during
 warm-up, preventing a one-packet startup spike.
