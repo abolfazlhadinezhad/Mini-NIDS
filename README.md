@@ -9,6 +9,7 @@ the required project inputs. The course runner preserves their originals,
 normalizes disguised PCAPNG files and records hashes and full analysis outputs.
 The [independent course evaluation](reports/COURSE_ACCURACY.md) compares
 the detector with reviewed packet evidence, including uncertain alert outcomes.
+See the [DNS rule reevaluation](reports/COURSE_DNS_COMPARISON.md) for before-and-after results.
 Held-out calibration remains pending. Optional live capture and Slowloris
 detection are not implemented.
 

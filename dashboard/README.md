@@ -29,11 +29,11 @@ Open `http://127.0.0.1:4317`. Both configurations bind to the local machine. If 
 
 ## Usage
 
-1. Choose an existing capture using the selector. A synthetic DNS capture is bundled with the dashboard. The saved university capture results appear when `outputs/course-final-2026-12-13/analysis/` is available.
+1. Choose an existing capture using the selector. A synthetic DNS capture is bundled with the dashboard. For university captures the server uses completed reruns in `outputs/course-dns-precision-final/analysis/` when available, with `outputs/course-final-2026-12-13/analysis/` as a fallback.
 2. Select **New analysis** to upload a PCAP or PCAPNG (maximum 1 GiB). The server prepares the capture, runs the Python detector in a subprocess and displays results when it completes.
 3. Use **Alert explorer** to search the alert fields and evidence, filter by attack type or detection rule, and view detailed evidence. Pagination applies to the complete matching set.
 4. Select **Export PDF** to download a capture summary with packet and protocol statistics, a traffic chart, rule counts and every alert matching the current filters, including alerts on other pages.
-5. Select **Course evaluation** to see the independent packet review, accuracy metrics, outcomes by capture and attack, threshold comparison, and individual incident evidence. The page uses the checked-in evaluation results and supports JSON download.
+5. Select **Course evaluation** to see the DNS before-and-after comparison, independent packet review, metrics by capture and attack, threshold comparison, and incident evidence. The page uses the checked-in results and supports JSON download.
 
 Each uploaded analysis writes its results to `outputs/dashboard/runs/<id>/results/` for later review. Uploads are temporary, and retained results can include large flow and DNS exports. The original capture on the user's computer is unaffected. The dashboard runs one uploaded capture at a time and uses the detector's existing thresholds. Alerts are rule-based indicators of suspicious activity.
 

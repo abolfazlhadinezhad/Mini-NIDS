@@ -28,8 +28,9 @@ labels and held-out validation remain pending.
   benign captures produce zero alerts after the correction.
 - tshark is available as a workspace-local ignored portable tool; no capture
   driver was installed and no attack/replay packets were transmitted.
-- Academic dataset review: 27 reviewed incidents, 21 detected (77.8% recall);
-  214 true, 630 false and 26 unreviewed alerts. See reports/COURSE_ACCURACY.md.
+- Academic dataset review after the DNS-2 and DNS-3 changes: 27 reviewed
+  incidents, 23 detected (85.2% recall), with 279 true, 127 false and 26
+  unreviewed alerts. See reports/COURSE_DNS_COMPARISON.md for the paired rerun.
 
 ## Deliverables
 
