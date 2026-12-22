@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { captureOverview, getFilters, listAlerts, readJson } from "./data.js";
 import { writeReport } from "./report.js";
+import { registerLiveRoutes } from "./live.js";
 
 const dashboard = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -39,6 +40,7 @@ const upload = multer({
 });
 const active = new Set();
 const stored = new Map();
+app.use("/api/live", express.json({ limit: "4kb" }));
 
 const courseNames = {
   dns: "DNSspoofing-stu.pcap",
@@ -241,6 +243,8 @@ app.get("/api/evaluation/dns-comparison", async (_req, res) => {
   }
   res.json(await readJson(file));
 });
+
+registerLiveRoutes(app, { root, python, runsPath, active, save });
 
 app.use("/api", (_req, res) =>
   res.status(404).json({ error: "API route not found." }),

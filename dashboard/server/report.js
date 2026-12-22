@@ -35,7 +35,7 @@ export async function writeReport(response, run, overview, filters) {
     .fontSize(11)
     .fillColor("#536878")
     .text(run.name)
-    .text(`Source: ${run.source} | Offline analysis | UTC`);
+    .text(`Source: ${run.source} | ${run.mode === "live" ? "Live analysis" : "Offline analysis"} | UTC`);
   doc.moveDown();
   const metricTop = doc.y;
   const alerts = Object.values(stats.alerts_emitted).reduce((a, b) => a + b, 0);
