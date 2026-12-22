@@ -1,5 +1,38 @@
 from ..bounded import scope
-from .common import Counts, table
+from ..protocols import ACK
+from .common import Counts, Items, table
+
+
+class Attempts(Counts):
+    """Keep refusals in the same time bucket as the SYN they close."""
+
+    def __init__(self, config, now):
+        super().__init__(config.window_seconds)
+        self.started = now
+        self.closed_ports = Items(config.max_window_items, config.window_seconds)
+
+    def observe_reset(self, event, packet, now):
+        flow = event.flow
+        if (
+            event.direction == flow.initiator
+            or flow.synack_seq is not None
+            or not packet.tcp.flags & ACK
+            or packet.tcp.acknowledgment != (flow.syn_seq + 1) % (1 << 32)
+        ):
+            return
+        start = flow.syn_timestamp_ns / 1e9
+        if not self.started <= start <= now:
+            return
+        slot = int(start / self.width)
+        for index, bucket in reversed(self.buckets):
+            if index == slot:
+                if bucket["refused"] < bucket["syn"]:
+                    bucket["refused"] += 1
+                    self.total["refused"] += 1
+                    self.closed_ports.put(packet.tcp.src_port, None, now)
+                break
+            if index < slot:
+                break
 
 
 class SYNRule:
@@ -18,7 +51,7 @@ class SYNRule:
         key = (scope(packet), victim)
         counts = self.destinations.get(key, now)
         if counts is None:
-            counts = self.destinations.put(key, Counts(self.config.window_seconds), now)
+            counts = self.destinations.put(key, Attempts(self.config, now), now)
         name = (
             "syn"
             if event.syn_new
@@ -33,10 +66,19 @@ class SYNRule:
         if name is None:
             return
         metrics = counts.add(now, name)
+        if event.reset_new:
+            counts.observe_reset(event, packet, now)
         syns = metrics["syn"]
         rate = syns / self.config.window_seconds
         incomplete = max(0, syns - metrics["complete"]) / max(1, syns)
         if rate >= self.config.syn_rate and incomplete >= self.config.syn_incomplete_ratio:
+            counts.closed_ports.prune(now)
+            fanout = len(counts.closed_ports.items)
+            # A broad sweep of explicitly closed ports can also satisfy the raw
+            # rate test. Preserve concurrent pressure from non-refused attempts.
+            remaining_rate = (syns - metrics["refused"]) / self.config.window_seconds
+            if fanout >= self.config.scan_ports and remaining_rate < self.config.syn_rate:
+                return
             self.emit(
                 packet,
                 "SYN-1",
@@ -49,6 +91,9 @@ class SYNRule:
                     "completed_handshakes": metrics["complete"],
                     "synack_count": metrics["synack"],
                     "reset_count": metrics["reset"],
+                    "refused_attempts": metrics["refused"],
+                    "distinct_refused_ports": fanout,
+                    "non_refused_rate": remaining_rate,
                     "incomplete_ratio": incomplete,
                     "rate_threshold": self.config.syn_rate,
                     "ratio_threshold": self.config.syn_incomplete_ratio,
