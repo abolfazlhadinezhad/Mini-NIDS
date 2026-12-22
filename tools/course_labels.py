@@ -160,10 +160,13 @@ def scan_labels(path):
     resets = Counter()
     forward_udp = defaultdict(list)
     reverse_udp = []
+    dns_responses = defaultdict(list)
     for row in rows(path):
         pair = (row["ip.src"], row["ip.dst"])
         timestamp = Decimal(row["frame.time_epoch"])
         flags = int(row["tcp.flags"], 16) if row["tcp.flags"] else 0
+        if row["udp.srcport"] == "53" and row["dns.flags.response"] == "True":
+            dns_responses[pair].append(row["frame.time_epoch"])
         if pair == (SCANNER, SCAN_TARGET):
             if flags & 2 and not flags & 16:
                 if Decimal(1499449900) <= timestamp < Decimal(1499450000):
@@ -227,10 +230,26 @@ def scan_labels(path):
             "the reviewed bursts represent scanning rather than a separate SYN flood campaign.",
         },
     ]
+    negatives.extend(
+        {
+            "attack": "Port Scan",
+            "src": source,
+            "dst": destination,
+            "packet_timestamps": sorted(set(times), key=Decimal),
+            "rules": ["SCAN-UDP", "SCAN-3"],
+            "evidence": "Tshark dissects UDP source port 53 with the DNS response flag set; "
+            "client-port fanout is DNS response traffic.",
+        }
+        for (source, destination), times in sorted(dns_responses.items())
+    )
     return (
         refs,
         negatives,
-        {"reverse_udp_mirror_packets": paired, "tcp_reverse_flags": dict(resets)},
+        {
+            "reverse_udp_mirror_packets": paired,
+            "tcp_reverse_flags": dict(resets),
+            "observed_udp_dns_responses": sum(len(times) for times in dns_responses.values()),
+        },
     )
 
 
