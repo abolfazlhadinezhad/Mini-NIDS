@@ -124,8 +124,9 @@ class Outputs:
 
 
 class AlertSink:
-    def __init__(self, config, outputs):
+    def __init__(self, config, outputs, *, on_alert=None):
         self.config, self.outputs = config, outputs
+        self.on_alert = on_alert
         self.pending = BoundedTable(
             config.max_rule_keys, config.alert_cooldown, config.alert_cooldown, self.export
         )
@@ -146,18 +147,21 @@ class AlertSink:
             entry["matches"] += 1
             entry["last_timestamp"] = packet.record.timestamp_text
             return
+        alert = {
+            "timestamp": packet.record.timestamp_text,
+            "rule_id": rule_id,
+            "attack": attack,
+            "src": src,
+            "dst": dst,
+            "evidence": evidence,
+        }
         self.outputs.alerts.writerow(
-            {
-                "timestamp": packet.record.timestamp_text,
-                "rule_id": rule_id,
-                "attack": attack,
-                "src": src,
-                "dst": dst,
-                "evidence": json.dumps(evidence, sort_keys=True, allow_nan=False),
-            }
+            {**alert, "evidence": json.dumps(evidence, sort_keys=True, allow_nan=False)}
         )
         self.outputs.alert_stream.flush()  # Never delay the first qualifying alert.
         self.emitted[rule_id] += 1
+        if self.on_alert is not None:
+            self.on_alert(alert, packet.record.timestamp_ns)
         self.pending.put(
             identity,
             {

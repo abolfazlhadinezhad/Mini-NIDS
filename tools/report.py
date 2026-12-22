@@ -37,6 +37,8 @@ def build_report(
     course_comparison=None,
     course_benchmark=None,
     report_date=None,
+    course_accuracy=None,
+    dns_comparison=None,
 ):
     suite = json.loads(Path(suite_path).read_text())
     comparison = json.loads(Path(comparison_path).read_text())
@@ -222,9 +224,9 @@ def build_report(
             "as documented in README.md. Rebuild this PDF with tools.report using their "
             "JSON/CSV and JUnit outputs. reports/VALIDATION.md records commands and "
             "immutable source references; REQUIREMENTS.md maps each requirement to code "
-            "and tests. The instructor captures are supplied in DataSet/. Independent "
-            "incident labels and held-out threshold calibration are still required for "
-            "academic accuracy evaluation."
+            "and tests. The instructor captures are supplied in DataSet/. Results from the "
+            "available packet-reviewed references cover the reviewed intervals. Held-out "
+            "confirmation remains a separate validation step."
         )
     )
 
@@ -266,7 +268,7 @@ def build_report(
                 [
                     trial["scan_ports"],
                     ", ".join(f"{r}: {n}" for r, n in trial["alerts_emitted"].items()),
-                    "Unlabeled",
+                    "See Appendix E" if course_accuracy else "Unlabeled",
                 ]
             )
         story.extend([table(rows, [90, 300, 110]), Spacer(1, 12)])
@@ -327,6 +329,126 @@ def build_report(
                 )
             )
 
+    def percent(value):
+        return f"{value:.1%}" if value is not None else "Unavailable"
+
+    if course_accuracy:
+        result = json.loads(Path(course_accuracy).read_text(encoding="utf-8"))
+        overall = result["overall"]
+        story.extend([PageBreak(), Paragraph("Appendix E. Course accuracy", styles["Heading1"])])
+        story.append(
+            body(
+                f"Detected {overall['true_positive_intervals']} of "
+                f"{overall['reference_intervals']} reviewed incidents. "
+                f"Of {overall['emitted_alerts']} emitted alerts, "
+                f"{overall['true_alerts']} were adjudicated true, {overall['false_alerts']} false, "
+                f"and {overall['unreviewed_alerts']} remain unresolved. The original packets were "
+                "reviewed independently with tshark. Recall measures reviewed incidents. "
+                "Precision uses adjudicated alerts and the bounds account for unresolved alerts."
+            )
+        )
+        rows = [
+            ["Attack", "True", "False", "Unresolved", "Detected / total", "Precision", "Recall"]
+        ]
+        for attack, metrics in [*result["by_attack"].items(), ("Overall", overall)]:
+            rows.append(
+                [
+                    attack,
+                    metrics["true_alerts"],
+                    metrics["false_alerts"],
+                    metrics["unreviewed_alerts"],
+                    f"{metrics['true_positive_intervals']} / {metrics['reference_intervals']}",
+                    percent(metrics["precision_reviewed"]),
+                    percent(metrics["recall_incident_level"]),
+                ]
+            )
+        story.extend([table(rows, [110, 44, 44, 70, 88, 72, 72]), Spacer(1, 10)])
+        story.append(
+            body(
+                "Overall precision across all emitted alerts is bounded by "
+                f"{percent(overall['precision_lower_bound'])} to "
+                f"{percent(overall['precision_upper_bound'])}. Remaining false alerts in the scan "
+                "capture include decoded DNS replies flagged as UDP probes and TCP scans flagged "
+                "as SYN floods. See reports/COURSE_ACCURACY.md for the baseline methodology."
+            )
+        )
+        story.append(Paragraph("Port scan threshold sensitivity", styles["Heading2"]))
+        rows = [["Ports", "False alerts", "Unresolved", "Precision", "Recall", "Median delay"]]
+        for trial in result["scan_threshold_sensitivity"]:
+            delay = trial["median_detection_delay_seconds"]
+            rows.append(
+                [
+                    trial["scan_ports"],
+                    trial["false_alerts"],
+                    trial["unreviewed_alerts"],
+                    percent(trial["precision_reviewed"]),
+                    percent(trial["recall_incident_level"]),
+                    f"{1000 * delay:.3f} ms" if delay is not None else "Unavailable",
+                ]
+            )
+        story.append(table(rows, [60, 90, 90, 90, 80, 90]))
+
+    if dns_comparison:
+        result = json.loads(Path(dns_comparison).read_text(encoding="utf-8"))
+        before, after = result["dns"]["before"], result["dns"]["after"]
+        story.extend(
+            [
+                PageBreak(),
+                Paragraph("Appendix F. DNS rules before and after", styles["Heading1"]),
+                body(
+                    f"Both runs used {result['captures']} course captures ({result['packets']:,} "
+                    "packets), identical thresholds and the same reference catalog. The course "
+                    "captures informed the change. Evaluation on separate captures remains open."
+                ),
+            ]
+        )
+        rows = [["DNS metric", "Before", "After"]]
+        for label, key in (
+            ("False alerts", "false_alerts"),
+            ("True alerts", "true_alerts"),
+            ("Reviewed alert precision", "precision_reviewed"),
+            ("Incident recall", "recall_incident_level"),
+        ):
+            values = [metrics[key] for metrics in (before, after)]
+            rows.append([label, *[percent(v) if isinstance(v, float) else v for v in values]])
+        rows.append(
+            [
+                "Detected incidents",
+                *[
+                    f"{m['true_positive_intervals']} / {m['reference_intervals']}"
+                    for m in (before, after)
+                ],
+            ]
+        )
+        rows.append(
+            [
+                "Median detection delay",
+                *[f"{m['median_detection_delay_seconds'] * 1000:g} ms" for m in (before, after)],
+            ]
+        )
+        story.extend([table(rows, [270, 115, 115]), Spacer(1, 10)])
+        rows = [["Rule", "True before", "True after", "False before", "False after"]]
+        for rule in result["rules"]:
+            rows.append(
+                [
+                    rule["rule"],
+                    rule["before"]["true"],
+                    rule["after"]["true"],
+                    rule["before"]["false"],
+                    rule["after"]["false"],
+                ]
+            )
+        story.extend([table(rows, [100] * 5), Spacer(1, 10)])
+        story.append(
+            body(
+                "A response on the normal gateway path could previously be flagged after a "
+                "conflicting MAC was learned. DNS-2 and DNS-3 now correlate the query's Ethernet "
+                "path with resolver-specific ARP evidence, client-scoped response history or a "
+                "disputed next hop. The dashboard's Course evaluation page shows the split by rule "
+                "and per-incident delays. See reports/COURSE_DNS_COMPARISON.md for reproduction."
+            )
+        )
+
     def decorate(canvas, document):
         canvas.saveState()
         canvas.setFont("Helvetica", 8)
@@ -358,7 +480,13 @@ def main():
     parser.add_argument("--source", type=Path, default=Path("docs/REPORT.md"))
     for name in ("suite", "comparison", "benchmark", "junit", "timeseries", "out"):
         parser.add_argument("--" + name, required=True, type=Path)
-    for name in ("course-summary", "course-comparison", "course-benchmark"):
+    for name in (
+        "course-summary",
+        "course-comparison",
+        "course-benchmark",
+        "course-accuracy",
+        "dns-comparison",
+    ):
         parser.add_argument("--" + name, type=Path)
     parser.add_argument("--date", type=date.fromisoformat, help="report date in local timezone")
     args = parser.parse_args()
@@ -374,6 +502,8 @@ def main():
         args.course_comparison,
         args.course_benchmark,
         args.date,
+        args.course_accuracy,
+        args.dns_comparison,
     )
     print(f"Created {args.out}")
 

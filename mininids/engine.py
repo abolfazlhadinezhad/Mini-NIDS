@@ -12,11 +12,11 @@ from .stats import Statistics
 
 
 class Engine:
-    def __init__(self, outputs, config=None):
+    def __init__(self, outputs, config=None, *, on_alert=None):
         self.config = config or Config()
         self.outputs = outputs
         self.stats = Statistics(outputs)
-        self.alerts = AlertSink(self.config, outputs)
+        self.alerts = AlertSink(self.config, outputs, on_alert=on_alert)
         self.flows = FlowTable(self.config, outputs.flow)
         self.arps, self.dns = ARPTable(self.config), DNSTable(self.config)
         self.arp_rule = ARPRule(self.config, self.alerts.emit)

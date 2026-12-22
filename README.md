@@ -10,8 +10,8 @@ normalizes disguised PCAPNG files and records hashes and full analysis outputs.
 The [independent course evaluation](reports/COURSE_ACCURACY.md) compares
 the detector with reviewed packet evidence, including uncertain alert outcomes.
 See the [DNS rule reevaluation](reports/COURSE_DNS_COMPARISON.md) for before-and-after results.
-Held-out calibration remains pending. Optional live capture and Slowloris
-detection are not implemented.
+Held-out calibration remains pending. Live capture is available through the
+dashboard with a supported local adapter. Dedicated Slowloris detection remains open.
 
 ## Visual walkthrough
 
@@ -85,6 +85,12 @@ and PDF reports, plus a course evaluation page with reviewed precision, recall,
 and per-incident evidence. The dashboard includes a small synthetic example and can open
 the saved university results when available. See the [dashboard guide](dashboard/README.md)
 for installation and usage.
+
+**Live monitor** streams traffic from a selected local adapter through Wireshark's
+`dumpcap` into the same Python analyzer. The page shows the current packet rate
+and emitted alerts. After a session ends, open its saved results and export a PDF.
+Windows needs Npcap and a capture-capable adapter. Linux and macOS need local
+capture permissions. See the [live monitoring setup](dashboard/README.md#live-monitoring).
 
 ## Installation and analysis
 

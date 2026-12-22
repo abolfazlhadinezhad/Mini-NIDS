@@ -15,6 +15,7 @@ import {
   Menu,
   Network,
   Plus,
+  Radio,
   Shield,
   ShieldAlert,
 } from "lucide-react";
@@ -32,6 +33,7 @@ import { OverviewPanels } from "./OverviewPanels";
 import { AlertExplorer } from "./AlertExplorer";
 import { AlertEvidence } from "./AlertEvidence";
 import { CourseEvaluation } from "./CourseEvaluation";
+import { LiveMonitor } from "./LiveMonitor";
 import "./style.css";
 
 function App() {
@@ -47,9 +49,10 @@ function App() {
   const [page, setPage] = useState(1);
   const [error, setError] = useState("");
   const [alertError, setAlertError] = useState("");
-  const [nav, setNav] = useState(() =>
-    window.location.hash === "#evaluation" ? "evaluation" : "overview",
-  );
+  const [nav, setNav] = useState(() => {
+    const page = window.location.hash.slice(1);
+    return ["evaluation", "live"].includes(page) ? page : "overview";
+  });
   const [mobileNav, setMobileNav] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const run = runs.find((item) => item.id === selected);
@@ -132,6 +135,15 @@ function App() {
       document.getElementById(section)?.scrollIntoView({ behavior: "smooth" });
     });
   }
+  async function openLiveResults(id: string) {
+    const result = await api<Run>(`/api/runs/${id}`);
+    setRuns((items) => [
+      result,
+      ...items.filter((item) => item.id !== result.id),
+    ]);
+    selectRun(id);
+    navigate("overview");
+  }
   async function downloadReport() {
     if (!run || downloading) return;
     setDownloading(true);
@@ -195,6 +207,13 @@ function App() {
             <ChartNoAxesCombined size={19} />
             Course evaluation
           </button>
+          <button
+            className={nav === "live" ? "active" : ""}
+            onClick={() => navigate("live")}
+          >
+            <Radio size={19} />
+            Live monitor
+          </button>
           <button onClick={() => setUpload(true)}>
             <HardDrive size={19} />
             New capture
@@ -204,7 +223,7 @@ function App() {
         <div className="sidebar-footer">
           <div className="engine-status">
             <span className="status-dot" />
-            Offline analyzer
+            Capture analyzer
           </div>
           <span>Python detection engine</span>
           <span className="version">Mini-NIDS v0.1.0</span>
@@ -224,7 +243,11 @@ function App() {
             <span>Workspace</span>
             <ChevronRight size={15} />
             <strong>
-              {nav === "evaluation" ? "Course evaluation" : "Capture analysis"}
+              {nav === "evaluation"
+                ? "Course evaluation"
+                : nav === "live"
+                  ? "Live monitor"
+                  : "Capture analysis"}
             </strong>
           </div>
           <div className="top-actions">
@@ -238,7 +261,9 @@ function App() {
             </button>
           </div>
         </header>
-        {nav === "evaluation" ? (
+        {nav === "live" ? (
+          <LiveMonitor onResults={openLiveResults} />
+        ) : nav === "evaluation" ? (
           <CourseEvaluation />
         ) : (
           <main id="overview" className="content">

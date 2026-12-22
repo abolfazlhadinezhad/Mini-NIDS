@@ -1,6 +1,6 @@
 # Mini-NIDS engineering and evaluation report
 
-Date: 2026-12-13. Version: 0.1.0. Scope: mandatory offline implementation,
+Version: 0.1.0. Scope: mandatory offline implementation,
 university capture analysis, synthetic validation and independent dissection.
 All 22 specification pages were read and visually reviewed, including tables,
 grading, report questions and submission requirements.
@@ -18,9 +18,9 @@ processed by the mandatory pipeline; measured results, hashes, cross-file
 matrix, scan threshold counts and largest-file performance are retained in
 reports/COURSE_DATASET.md and the course appendix. Five disguised PCAPNG inputs
 require conversion; the ARP capture requires a lossless snaplen-header repair
-in a copy. Originals remain unchanged. Independent incident intervals were not
-supplied, so precision, recall and onset delay remain unknown. Live monitoring
-and a dedicated Slowloris detector are optional and unimplemented.
+in a copy. Originals remain unchanged. Packet review provided partial incident
+references for measuring precision, recall and onset delay. The React dashboard
+shows the course evaluation and the before-and-after results for DNS-2 and DNS-3.
 
 ## 2. Parser and capture design
 
@@ -103,9 +103,9 @@ boundary-crossing completions, packet loss and asymmetric capture can bias it.
 
 DNS-1 compares conflicting semantic answer sets in one fully correlated
 transaction; answer order and TTL changes alone do not create a conflict.
-DNS-2 compares a correlated response's Ethernet source with a stable ARP mapping
-for that exact resolver IP. DNS-3 compares Ethernet/IP consistency with repeated
-prior responses from that resolver. These three layers provide complementary
+DNS-2 corroborates a correlated response's path with resolver-specific ARP
+evidence. DNS-3 uses the client's prior matching transactions or conflicting
+ARP claims for the next hop, including paths to remote resolvers. These rules provide complementary
 observations, not cryptographic authentication. All rules, thresholds, benign
 analogues and mitigations appear in docs/RULES.md.
 
@@ -239,10 +239,14 @@ upstream authoritative answers. Deployment prerequisites matter for each defense
 
 ## 10. Optional questions and remaining academic submission work
 
-If live processing falls below arrival rate, NIC/kernel/capture/application
-queues fill, latency rises and packets drop. This version makes no live-rate or
-drop claims. The PDF's replay and attack commands were read as examples and
-were not executed against any network.
+Live monitoring passes a local Ethernet PCAP stream from dumpcap into the same
+parser and rule engine. The dashboard shows recent traffic rates and alerts,
+final capture drop counts when the backend provides them, and measured packet-to-
+alert latency. Completed sessions support the same alert filtering and PDF export.
+The stream, start and stop controls, and final exports were verified with a local
+synthetic stream. This Windows test host lacks Npcap, so results from a physical
+adapter and live rate or loss measurements remain unverified. If live processing
+falls below arrival rate, capture buffers may fill and packets can be dropped.
 
 Slowloris keeps many established connections alive with incomplete HTTP headers
 and low byte rates, so SYN-rate detection misses its application behavior.
@@ -251,11 +255,10 @@ out-of-order handling, and CRLF-CRLF framing. These optional features are not
 claimed as delivered.
 
 All seven student captures have been received and analyzed, with cross-file
-counts, parser comparison and the largest-file benchmark recorded. Complete
-accuracy evaluation by independently annotating intervals/participants, freezing
-thresholds before held-out evaluation, inspecting remaining cross-family alerts
-and adding analyst screenshots. A filename is a scenario hint, not a reference
-interval; null metrics explicitly retain this distinction.
+counts, parser comparison and the largest-file benchmark recorded. The course
+appendices include the reviewed intervals, unresolved alerts and threshold
+experiment. The DNS rules were evaluated on the same course captures used to
+inform the changes. Independent held-out evaluation remains open.
 
 ## 11. References
 
