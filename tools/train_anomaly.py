@@ -5,14 +5,16 @@ import gzip
 import json
 import math
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 import sklearn
 from sklearn.ensemble import IsolationForest
 
-from mininids.anomaly import FEATURES, WINDOW_SECONDS, Windows, score
+from mininids.anomaly import FEATURES, WINDOW_SECONDS, score
 from mininids.capture import PcapReader
-from mininids.protocols import parse_packet
+from mininids.engine import Engine
+from mininids.output import Outputs
 from tools.course_dataset import sha256
 
 
@@ -36,12 +38,20 @@ def export_node(tree, index=0, depth=0):
 
 def train(path):
     rows = []
-    windows = Windows(lambda window: rows.append((window.start, window.features())))
-    with path.open("rb") as stream:
-        for record in PcapReader(stream):
-            windows.observe(parse_packet(record))
-    windows.flush()
-    if windows.late or windows.overflow or not rows:
+
+    def collect(window):
+        rows.append((window.start, window.features()))
+
+    with TemporaryDirectory() as directory, path.open("rb") as stream:
+        outputs = Outputs(directory)
+        try:
+            engine = Engine(outputs, on_window=collect)
+            for record in PcapReader(stream):
+                engine.process(record)
+            engine.finish()
+        finally:
+            outputs.close()
+    if engine.windows.late or engine.windows.overflow or not rows:
         raise ValueError("Incomplete training capture")
     start, end = rows[0][0], rows[-1][0] + WINDOW_SECONDS
     split = start + (end - start) * 7 // 10
@@ -51,6 +61,7 @@ def train(path):
         raise ValueError("Insufficient independent windows to train and calibrate")
     forest = IsolationForest(n_estimators=100, random_state=42, max_samples=256).fit(fit)
     model = {
+        "version": 2,
         "features": FEATURES,
         "window_seconds": WINDOW_SECONDS,
         "training_sha256": sha256(path),

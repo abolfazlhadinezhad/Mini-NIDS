@@ -1,6 +1,6 @@
 """Shared single-pass pipeline; input and output adapters own file handles."""
 
-from .anomaly import AnomalyDetector
+from .anomaly import AnomalyDetector, Windows
 from .config import Config
 from .output import AlertSink
 from .protocols import parse_packet
@@ -15,11 +15,12 @@ from .stats import Statistics
 
 
 class Engine:
-    def __init__(self, outputs, config=None, *, on_alert=None):
+    def __init__(self, outputs, config=None, *, on_alert=None, on_window=None):
         self.config = config or Config()
         self.outputs = outputs
         self.stats = Statistics(outputs)
-        self.anomaly = AnomalyDetector(outputs)
+        self.anomaly = AnomalyDetector(outputs) if on_window is None else None
+        self.windows = Windows(self.anomaly.evaluate if self.anomaly else on_window)
         self.packet_rules = set()
 
         def record_alert(alert, timestamp_ns):
@@ -70,7 +71,7 @@ class Engine:
         packet = parse_packet(record)
         self.packet_rules.clear()
         self.stats.observe(packet, self.watermark_ns)
-        self.anomaly.windows.observe(packet)
+        window = self.windows.observe(packet)
         if not packet.malformed:
             event = self.flows.update(packet, now)
             previous, requested = self.arps.observe(packet, now)
@@ -78,12 +79,15 @@ class Engine:
                 self.dns_rule.observe_arp(packet, now, previous, requested)
             tx = self.dns.observe(packet, now)
             self.arp_rule.process(packet, now, previous, requested)
+            observation = None
             if packet.arp:
-                self.arp_history.observe(packet, now, "ARP-1" in self.packet_rules)
+                observation = self.arp_history.observe(packet, now, "ARP-1" in self.packet_rules)
             self.scan_rule.process(packet, now, event)
             self.syn_rule.process(packet, now, event)
-            self.slowloris_rule.process(packet, now, event)
-            self.dns_rule.process(packet, now, tx)
+            incomplete_http = self.slowloris_rule.process(packet, now, event)
+            dns_changed = self.dns_rule.process(packet, now, tx)
+            if window:
+                window.enrich(event, observation, incomplete_http, dns_changed, self.packet_rules)
             if packet.dns:
                 self.outputs.dns_packet(packet, tx)
         return packet
@@ -95,7 +99,9 @@ class Engine:
         for table in self.tables.values():
             table.close()
         summary = self.stats.summary()
-        summary["anomaly"] = self.anomaly.finish()
+        self.windows.flush()
+        if self.anomaly:
+            summary["anomaly"] = self.anomaly.summary(self.windows)
         summary["alerts_emitted"] = dict(self.alerts.emitted)
         summary["rule_matches"] = dict(self.alerts.matches)
         summary["scan_item_capacity_evictions"] = self.scan_rule.item_evictions
