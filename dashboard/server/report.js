@@ -69,9 +69,50 @@ function comparisonPage(doc, comparison) {
       number(item.windows), number(item.previous_flagged) + " / " + number(item.flagged)], captureColumns);
   }
   doc.moveDown().font("Helvetica").fontSize(10).fillColor("#435e6c").text(
-    `With ${metrics.unreviewed_alerts} alerts still unreviewed, full precision lies between ${pct(metrics.precision_lower_bound)} and ${pct(metrics.precision_upper_bound)}. Model coverage measures overlap by time, protocol and endpoints. Slowloris lacks reviewed incidents. These captures informed tuning. Independent validation requires new labeled traffic.`,
+    `The original references omit ${metrics.unreviewed_alerts} alerts. Full precision under those labels ranges from ${pct(metrics.precision_lower_bound)} to ${pct(metrics.precision_upper_bound)}. The next pages show a separate packet review. These captures informed tuning. Independent validation requires new labeled traffic.`,
     { lineGap: 2 },
   );
+  if (comparison.review) reviewPages(doc, comparison.review);
+}
+
+function reviewPages(doc, review) {
+  const { counts, alerts } = review;
+  for (const http of [true, false]) {
+    const records = alerts.filter(item => (item.rule === "HTTP-1") === http);
+    doc.addPage().font("Helvetica-Bold").fontSize(11).fillColor(accent)
+      .text("MINI-NIDS / PACKET REVIEW", 42, 42);
+    doc.moveDown(0.5).fontSize(21).fillColor(ink)
+      .text(http ? "Slowloris evidence" : "UDP scan evidence");
+    doc.moveDown(0.5).font("Helvetica").fontSize(10).text(http
+      ? `${counts.supported} alerts across ${review.http_streams} triggering TCP streams support Slowloris behavior. The client repeatedly extended incomplete headers. The peer acknowledged the bytes and later returned HTTP 400. These alerts can refer to the same incident.`
+      : `${counts.likely_false} alerts likely reflect application exchanges. The other ${counts.scan_like} show a scan pattern, but intent is unresolved. Counts cover distinct ports in the 10 seconds ending at each alert. Replies and quoted ICMP refusals must follow a matching send within two seconds.`,
+      { lineGap: 2 });
+    doc.moveDown(0.6).font("Helvetica-Bold").fillColor(accent)
+      .text(http ? "DoS-slowloris-stu.pcap   /   HTTP-1" : "DNSspoofing-stu.pcap   /   SCAN-UDP");
+    const widths = http ? [40, 65, 60, 65, 50, 60, 75, 95] : [42, 55, 107, 54, 51, 46, 45, 110];
+    const row = (cells, i) => {
+      const y = 172 + i * 16;
+      if (i % 2 === 0) doc.rect(42, y, 510, 16).fill(i ? "#f2f7f7" : "#deeeee");
+      doc.font(i ? "Helvetica" : "Helvetica-Bold").fontSize(9).fillColor(ink);
+      let x = 42;
+      cells.forEach((value, j) => {
+        doc.text(String(value), x + 5, y + 4, { width: widths[j] - 10, lineBreak: false });
+        x += widths[j];
+      });
+    };
+    row(http
+      ? ["ID", "Frame", "Stream", "Age (s)", "Adds", "Parallel", "ACK frame", "400 frame"]
+      : ["ID", "Frame", "Destination", "Ports", "Replies", "Pairs", "ICMP", "Finding"], 0);
+    records.forEach((a, i) => row(http
+      ? [a.id, a.frame, a.stream, a.age_seconds, a.extensions, a.parallel_streams, a.ack_frame, a.response_frame]
+      : [a.id, a.frame, a.dst, number(a.ports), a.reply_ports, a.same_size_pairs, a.refused_ports,
+        a.verdict === "likely_false" ? "Likely false" : a.verdict === "scan_like" ? "Scan-like" : "Unresolved"], i + 1));
+    const sweep = records.find(a => a.verdict === "scan_like");
+    doc.font("Helvetica").fontSize(9.5).fillColor("#435e6c").text(http
+      ? "Adds counts distinct header extensions. Parallel counts overlapping streams with matching evidence in retrospective review. Frame numbers refer to the original capture."
+      : `Pairs counts ports sharing the most frequent request and reply sizes. At least 75% paired and no refusals suggest application traffic. The scan-like destination received traffic on ${number(sweep?.context_ports)} ports with ${number(sweep?.context_refusals)} ICMP port refusals across the review period. Endpoint logs would help establish intent.\n\nThese estimates leave the original reference metrics unchanged.`,
+      42, 172 + (records.length + 2) * 16, { width: 510, lineGap: 2 });
+  }
 }
 
 export function writeComparison(response, comparison) {
