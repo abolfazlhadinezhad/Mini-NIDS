@@ -36,6 +36,8 @@ Open `http://127.0.0.1:4317`. Both configurations bind to the local machine. If 
 5. Select **Course evaluation** to see the DNS before-and-after comparison, independent packet review, metrics by capture and attack, threshold comparison, and incident evidence. The page uses the checked-in results and supports JSON download.
 6. Open **Hybrid detection** to compare false alerts in V2 and V2.1. Expand **False alerts by rule** for the breakdown or use **Comparison PDF** to download results. The incident grid compares V1 with the current release. Under **Window explorer**, choose a completed analysis, switch between hybrid decisions and model flags, or search for a rule such as `ARP-2`. Open a row for its features and cutoff. Live monitoring updates the counts as windows close. See [evaluation and reproduction](../reports/COURSE_PRECISION.md).
 
+7. In **Hybrid detection**, use **Packet review** to filter the 60 alerts outside the original labels. Open the arrow beside an ID for its packet evidence. The two tables in **Comparison PDF** use the same IDs and original frame numbers. See the [review method](../reports/COURSE_ALERT_REVIEW.md).
+
 Each uploaded analysis writes its results to `outputs/dashboard/runs/<id>/results/` for later review. Uploads are temporary, and retained results can include large flow and DNS exports. The original capture on the user's computer is unaffected. The dashboard runs one uploaded capture at a time and uses the detector's existing thresholds. Alerts are rule-based indicators of suspicious activity.
 
 ## Implementation

@@ -23,8 +23,9 @@ DNS replies. SYN-1 removed 18 false alarms on broad sweeps of closed ports.
 The SYN flood capture retained its 12 alerts. See the [rules](../docs/RULES.md)
 for criteria and limitations.
 
-The 60 unresolved alerts include 26 UDP scan alerts in the DNS capture and
-34 Slowloris alerts. Slowloris lacks reviewed incidents. The two benign files
+The 60 alerts outside the reference labels include 26 UDP scan alerts in the DNS capture and
+34 Slowloris alerts. A [follow-up packet review](COURSE_ALERT_REVIEW.md) assessed
+all 60 separately. Slowloris lacks labeled incidents. The two benign files
 had zero rule alerts. Model flag files were identical between versions.
 The same captures guided development. Independent validation requires
 new labeled data.
