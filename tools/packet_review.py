@@ -125,3 +125,100 @@ def inspect_http(frames, alerts):
             raise ValueError(f"HTTP evidence requires manual review for {key}")
         results.append({**alert, **details, "parallel_streams": concurrent, "verdict": "supported"})
     return results
+
+
+def udp_frames(exe, capture, alerts):
+    times = [Decimal(a["timestamp"]) for a in alerts]
+    hosts = " || ".join(f"ip.addr=={ip}" for ip in sorted({IPv4Address(a["src"]) for a in alerts}))
+    expression = (
+        f"({hosts}) && udp && frame.time_epoch >= {min(times) - 10} "
+        f"&& frame.time_epoch <= {max(times) + 2}"
+    )
+    return fields(
+        exe,
+        capture,
+        expression,
+        "frame.number frame.time_epoch ip.src ip.dst udp.srcport udp.dstport "
+        "udp.length icmp.type icmp.code",
+    )
+
+
+def udp_window(packets, timestamp):
+    """Match reverse UDP tuples and quoted ICMP refusals within 2 s of a send."""
+    requests = {}
+    ports, replies, refused = set(), set(), set()
+    sizes = defaultdict(set)
+    triggers = []
+    for frame, ts, kind, local, remote, length in packets:
+        if not timestamp - 10 < ts <= timestamp + 2:
+            continue
+        key = (local, remote)
+        if kind == "sent":
+            if ts == timestamp:
+                triggers.append(frame)
+            if ts <= timestamp:
+                ports.add(remote)
+                requests[key] = (ts, length)
+            else:
+                requests.pop(key, None)
+        elif key in requests and 0 <= ts - requests[key][0] <= 2:
+            if kind == "reply":
+                replies.add(remote)
+                sizes[requests[key][1], length].add(remote)
+            elif kind == "refused" and length == requests[key][1]:
+                refused.add(remote)
+    if len(triggers) != 1 or len(ports) < 20:
+        raise ValueError(f"Missing or ambiguous UDP evidence at {timestamp}")
+    common = max(map(len, sizes.values()), default=0)
+    if common >= 0.75 * len(ports) and not refused:
+        verdict = "likely_false"
+    elif not replies:
+        verdict = "scan_like"
+    else:
+        verdict = "uncertain"
+    return dict(
+        frame=triggers[0],
+        ports=len(ports),
+        reply_ports=len(replies),
+        same_size_pairs=common,
+        refused_ports=len(refused),
+        verdict=verdict,
+    )
+
+
+def inspect_udp(frames, alerts):
+    pairs = {(a["src"], a["dst"]): [] for a in alerts}
+    for number, time, src, dst, sport, dport, length, kind, code in frames:
+        if not kind and (src, dst) in pairs:
+            pair, direction = (src, dst), "sent"
+        elif not kind and (dst, src) in pairs:
+            pair, direction = (dst, src), "reply"
+            sport, dport = dport, sport
+        elif (kind, code) == ("3", "3"):
+            # TShark lists outer addresses followed by the embedded UDP datagram.
+            remote, _, local = src.partition(",")
+            if dst != f"{local},{remote}" or (local, remote) not in pairs:
+                continue
+            pair, direction = (local, remote), "refused"
+        else:
+            continue
+        pairs[pair].append((int(number), Decimal(time), direction, sport, dport, int(length)))
+    results = []
+    for alert in alerts:
+        packets = pairs[alert["src"], alert["dst"]]
+        window = udp_window(packets, Decimal(alert["timestamp"]))
+        context_ports = len({p[4] for p in packets if p[2] == "sent"})
+        context_refusals = sum(p[2] == "refused" for p in packets)
+        if window["verdict"] == "scan_like" and (
+            context_ports < 1000 or not context_refusals or any(p[2] == "reply" for p in packets)
+        ):
+            window["verdict"] = "uncertain"
+        results.append(
+            {
+                **alert,
+                **window,
+                "context_ports": context_ports,
+                "context_refusals": context_refusals,
+            }
+        )
+    return results
