@@ -43,6 +43,7 @@ def build_report(
     anomaly_results=None,
     hybrid_results=None,
     precision_results=None,
+    alert_review=None,
 ):
     suite = json.loads(Path(suite_path).read_text())
     comparison = json.loads(Path(comparison_path).read_text())
@@ -94,7 +95,7 @@ def build_report(
             paragraph.append(line)
     flush()
 
-    def table(rows, widths):
+    def table(rows, widths, padding=6):
         rendered = [
             [Paragraph(escape(str(value)), styles["CellReport"]) for value in row] for row in rows
         ]
@@ -104,8 +105,8 @@ def build_report(
                 [
                     ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e6edf3")),
                     ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                    ("TOPPADDING", (0, 0), (-1, -1), 6),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                    ("TOPPADDING", (0, 0), (-1, -1), padding),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), padding),
                     ("LINEBELOW", (0, 0), (-1, 0), 0.6, colors.HexColor("#5f7c94")),
                     ("LINEBELOW", (0, 1), (-1, -1), 0.25, colors.HexColor("#d9e0e6")),
                 ]
@@ -710,6 +711,106 @@ def build_report(
             ]
         )
 
+    if alert_review:
+        review = json.loads(Path(alert_review).read_text(encoding="utf-8"))
+        counts = review["counts"]
+        http = [a for a in review["alerts"] if a["rule"] == "HTTP-1"]
+        udp = [a for a in review["alerts"] if a["rule"] == "SCAN-UDP"]
+        rows = [["ID", "Frame", "Stream", "Age (s)", "Adds", "Parallel", "ACK frame", "400 frame"]]
+        for item in http:
+            rows.append(
+                [
+                    item[key]
+                    for key in (
+                        "id",
+                        "frame",
+                        "stream",
+                        "age_seconds",
+                        "extensions",
+                        "parallel_streams",
+                        "ack_frame",
+                        "response_frame",
+                    )
+                ]
+            )
+        story.extend(
+            [
+                PageBreak(),
+                Paragraph("Appendix K. Packet review of unlabeled alerts", styles["Heading1"]),
+                body(
+                    f"Of {len(review['alerts'])} alerts outside the original reference set, "
+                    f"{counts['supported']} support Slowloris behavior, "
+                    f"{counts['likely_false']} are likely false alarms and "
+                    f"{counts['scan_like']} show scan-like activity of uncertain intent. "
+                    "These retrospective findings leave the original 27 incidents unchanged."
+                ),
+                Paragraph("HTTP-1   /   DoS-slowloris-stu.pcap", styles["Heading2"]),
+                body(
+                    f"The alerts arose on {review['http_streams']} triggering TCP streams. "
+                    "Headers remained incomplete through repeated extensions. The peer "
+                    "acknowledged the bytes and later returned HTTP 400. Each row represents "
+                    "an alert. Multiple rows can describe one incident."
+                ),
+                table(rows, [40, 55, 55, 65, 50, 65, 85, 85], padding=2),
+                Spacer(1, 8),
+                body(
+                    "Age starts at the first header byte. Adds excludes retransmissions. "
+                    "Parallel counts overlapping streams supported by retrospective evidence. "
+                    "Frame numbers refer to the original capture."
+                ),
+            ]
+        )
+        rows = [["ID", "Frame", "Destination", "Ports", "Replies", "Pairs", "ICMP", "Finding"]]
+        labels = {
+            "likely_false": "Likely false",
+            "scan_like": "Scan-like",
+            "uncertain": "Unresolved",
+        }
+        for item in udp:
+            rows.append(
+                [
+                    item["id"],
+                    item["frame"],
+                    item["dst"],
+                    item["ports"],
+                    item["reply_ports"],
+                    item["same_size_pairs"],
+                    item["refused_ports"],
+                    labels[item["verdict"]],
+                ]
+            )
+        sweep = next((a for a in udp if a["verdict"] == "scan_like"), None)
+        story.extend(
+            [
+                PageBreak(),
+                Paragraph("Appendix K continued. UDP evidence", styles["Heading1"]),
+                Paragraph("SCAN-UDP   /   DNSspoofing-stu.pcap", styles["Heading2"]),
+                body(
+                    "Counts refer to distinct destination ports over the ten seconds ending at "
+                    "each alert. Replies and quoted ICMP refusals must follow a corresponding "
+                    "send within two seconds. Pairs counts ports with the most common combination "
+                    "of request and reply sizes."
+                ),
+                table(rows, [38, 55, 100, 50, 50, 45, 45, 117], padding=3),
+                Spacer(1, 10),
+                body(
+                    "The likely false alarms showed a consistent exchange on at least 75% of "
+                    "ports with no matching refusals. This suggests application traffic. "
+                    "The cutoff is a review heuristic chosen for these captures."
+                ),
+            ]
+        )
+        if sweep:
+            story.append(
+                body(
+                    f"Across the review period, traffic to {sweep['dst']} reached "
+                    f"{sweep['context_ports']:,} ports and drew {sweep['context_refusals']} ICMP "
+                    "port refusals without UDP replies. The pattern resembles scanning. "
+                    "Endpoint logs or scenario labels are needed to determine intent."
+                )
+            )
+        story.append(body(f"Packet extraction used {review['tool']}"))
+
     def decorate(canvas, document):
         canvas.saveState()
         canvas.setFont("Helvetica", 8)
@@ -751,6 +852,7 @@ def main():
         "anomaly-results",
         "hybrid-results",
         "precision-results",
+        "alert-review",
     ):
         parser.add_argument("--" + name, type=Path)
     parser.add_argument("--date", type=date.fromisoformat, help="report date in local timezone")
@@ -773,6 +875,7 @@ def main():
         args.anomaly_results,
         args.hybrid_results,
         args.precision_results,
+        args.alert_review,
     )
     print(f"Created {args.out}")
 

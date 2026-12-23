@@ -74,8 +74,10 @@ review covers 27 incidents. [Hybrid V2](reports/COURSE_HYBRID.md) covers 27/27
 compared with 23/27 in [V1](reports/COURSE_ANOMALY.md). ARP-2 detected the
 four earlier misses. Forest overlap rose from 3 to 11 incidents.
 [Hybrid V2.1](reports/COURSE_PRECISION.md) retained all 27 detections while
-reviewed false alerts fell from 127 to zero. Another 60 alerts remain unreviewed.
-See the [one-page comparison](reports/Mini-NIDS-Hybrid-Comparison.pdf).
+reviewed false alerts fell from 127 to zero under the original labels.
+A [separate packet review](reports/COURSE_ALERT_REVIEW.md) of 60 alerts outside
+those labels found 34 with Slowloris evidence, 18 likely false alarms and
+8 scan-like alerts of uncertain intent. See the [comparison and evidence tables](reports/Mini-NIDS-Hybrid-Comparison.pdf).
 See the [course results](reports/COURSE_DATASET.md)
 and [engineering report](reports/Mini-NIDS-Engineering-Report.pdf).
 

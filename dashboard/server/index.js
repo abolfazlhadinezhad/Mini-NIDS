@@ -56,6 +56,16 @@ const forestCourseRun = "course-forest";
 const hybridCourseRun = "course-hybrid-final";
 const precisionCourseRun = "course-precision-v3";
 const comparisonFile = path.join(root, "reports", "evidence", "course-precision.json");
+const reviewFile = path.join(root, "reports", "evidence", "course-alert-review.json");
+
+async function loadComparison() {
+  const [comparison, review] = await Promise.all([readJson(comparisonFile), readJson(reviewFile)]);
+  if (review.reference_sha256 !== comparison.reference_sha256 ||
+      review.alerts.length !== comparison.rule_metrics.unreviewed_alerts) {
+    throw new Error("Packet review and course results disagree.");
+  }
+  return { ...comparison, review };
+}
 const fixed = [
   {
     id: "sample-dns",
@@ -229,7 +239,7 @@ app.get(["/api/evaluation/anomaly", "/api/evaluation/anomaly/report"], async (re
   if (!existsSync(comparisonFile)) {
     return res.status(404).json({ error: "Anomaly comparison is unavailable." });
   }
-  const comparison = await readJson(comparisonFile);
+  const comparison = await loadComparison();
   if (req.path.endsWith("/report")) return writeComparison(res, comparison);
   res.json(comparison);
 });
@@ -248,7 +258,7 @@ app.get("/api/runs/:id/alerts", findRun, requireComplete, async (req, res) => {
 });
 app.get("/api/runs/:id/report", findRun, requireComplete, async (req, res) => {
   const overview = await captureOverview(req.run.directory);
-  const comparison = existsSync(comparisonFile) ? await readJson(comparisonFile) : null;
+  const comparison = existsSync(comparisonFile) ? await loadComparison() : null;
   await writeReport(res, req.run, overview, getFilters(req.query), comparison);
 });
 
