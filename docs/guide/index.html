@@ -2,11 +2,11 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Mini-NIDS | From packet to evidence</title>
+    <title>Mini-NIDS | Final report · From packet to evidence</title>
     <link rel="stylesheet" href="print.css" />
   </head>
   <body>
-    <section id="cover" class="dark" data-chapter="Network security project">
+    <section id="cover" class="dark" data-chapter="Final report  /  Network security">
       <h1>Mini-NIDS</h1>
       <p class="lead">From packet to evidence</p>
       <img class="wave" src="../../dashboard/src/streams.svg" alt="" />
@@ -35,27 +35,22 @@
         </p>
       </div>
       <h3>Choose a starting point</h3>
-      <a href="#path"><b>03</b> Inside the engine <span>Data flow and packet fields</span></a>
-      <a href="#start"><b>05</b> Run a small example <span>Terminal and dashboard</span></a>
-      <a href="#dns"><b>07</b> Follow a DNS alert <span>Evidence and detection rules</span></a>
-      <a href="#model"
-        ><b>09</b> Understand the model <span>Scores and hybrid decisions</span></a
-      >
-      <a href="#data"
-        ><b>10</b> Read the results <span>Seven captures and rule changes</span></a
-      >
-      <a href="#review"><b>12</b> Check the evidence <span>All 60 outstanding alerts</span></a>
-      <a href="#live"
-        ><b>14</b> Monitor a local adapter <span>Live view and saved files</span></a
-      >
-      <a href="#verify"
-        ><b>16</b> Verify the project <span>Tests, limits and further work</span></a
-      >
+      <a href="#path"><b>03</b>Inside the engine<span>Packet fields, state and memory</span></a
+      ><a href="#start"><b>08</b>Run a small example<span>Terminal and dashboard</span></a
+      ><a href="#dns"><b>10</b>Follow a DNS alert<span>Rules and protocol evidence</span></a
+      ><a href="#model"><b>15</b>Understand the model<span>Training and score cutoffs</span></a
+      ><a href="#data"><b>17</b>Read the results<span>Baselines, changes and accuracy</span></a
+      ><a href="#review"
+        ><b>24</b>Check the evidence<span>Packet register · R01 to R60</span></a
+      ><a href="#live"
+        ><b>29</b>Monitor a local adapter<span>Live view and saved files</span></a
+      ><a href="#verify"><b>31</b>Verify the project<span>Tests and Wireshark</span></a
+      ><a href="#rates"><b>34</b>Measure performance<span>Timing, memory and sources</span></a>
       <div class="tip">
         <b>For a short demonstration</b>
         <p>
-          Start on page 5. Show the three DNS alerts, inspect one response and finish with the
-          review on page 12.
+          Start on page 8. Show the three DNS alerts, inspect one response and finish with the
+          review on page 24.
         </p>
       </div>
     </section>
@@ -192,6 +187,147 @@
       <div class="tip">
         The parser checks lengths before reading fields. A short capture may show a response
         header while hiding the full answer.
+      </div>
+    </section>
+    <section class="technical" id="parser" data-chapter="System design  /  Input">
+      <h2>What can we safely decode?</h2>
+      <p class="lead">
+        The Python reader uses struct to unpack seven protocols. It reads one bounded classic
+        PCAP record at a time. Scapy creates test files separately.
+      </p>
+      <div class="ink">
+        <h3>Three numbers travel with each packet</h3>
+        <p>
+          Captured length tells us how many bytes we can read. Wire length tells us the
+          original size. The timestamp is an integer in nanoseconds. Both byte orders and both
+          microsecond and nanosecond files work.
+        </p>
+      </div>
+      <h3>Start at the outside</h3>
+      <p>
+        The reader accepts Ethernet and VLAN tags, then decodes IPv4 or Ethernet/IPv4 ARP. It
+        rejects other link types and directs PCAPNG users to convert the file. An incomplete
+        payload can still have a valid header. The reader checks captured bytes, wire length,
+        IPv4 total length and UDP length separately.
+      </p>
+      <p>
+        IPv4 keeps the More Fragments bit and offset. The engine never invents transport fields
+        from fragments. For ICMP errors it reads the outer header first. The quoted IP and
+        transport fields identify the earlier packet. Quoted DNS bytes never start another
+        transaction.
+      </p>
+      <h3>Read DNS without losing the record</h3>
+      <p>
+        The parser follows compressed names with a step limit and checks for cycles. It keeps
+        questions, all record sections, class, type, time to live and response code. It reads
+        A, AAAA, common names and text. Unknown record data stays in hex. An AAAA answer can
+        travel over IPv4. The reader does not decode DNS over TCP.
+      </p>
+      <div class="tip">
+        <h3>Why keep a checksum without raising an alert?</h3>
+        <p>
+          Hardware may fill it in after capture. A short packet can also prevent verification.
+          Neither observation establishes an attack.
+        </p>
+      </div>
+    </section>
+    <section class="technical" id="tcp" data-chapter="System design  /  State">
+      <h2>Follow one connection</h2>
+      <p class="lead">
+        A flow joins both directions using IP addresses, ports, protocol and VLAN IDs. A change
+        to priority or drop eligibility does not create a new VLAN.
+      </p>
+      <div class="ink">
+        <small>Observed TCP handshake</small>
+        <div class="steps">SYN_SENT → SYN_ACK_RECEIVED → ESTABLISHED</div>
+        <p>The final ACK must agree with the sequence numbers in both directions.</p>
+      </div>
+      <table>
+        <tr>
+          <th>Observation</th>
+          <th>What the engine records</th>
+        </tr>
+        <tr>
+          <td>First handshake packets</td>
+          <td>Times of SYN, SYN-ACK and establishment</td>
+        </tr>
+        <tr>
+          <td>Data in either direction</td>
+          <td>Separate packet, captured-byte and wire-byte counts</td>
+        </tr>
+        <tr>
+          <td>Adjacent duplicate SYN or data</td>
+          <td>A possible retransmission with the same signature</td>
+        </tr>
+        <tr>
+          <td>FIN in both directions</td>
+          <td>FINISHED, with closing time</td>
+        </tr>
+        <tr>
+          <td>Reset from either side</td>
+          <td>RESET</td>
+        </tr>
+        <tr>
+          <td>Only midstream traffic</td>
+          <td>INCOMPLETE when the handshake is missing</td>
+        </tr>
+        <tr>
+          <td>New SYN sequence on a used tuple</td>
+          <td>Export the old flow and start a new one</td>
+        </tr>
+      </table>
+      <h3>What a passive reader can miss</h3>
+      <p>
+        The state machine follows what the capture shows. It cannot reconstruct an arbitrary
+        TCP stream, undo all reordering or know the exact state inside either host.
+      </p>
+      <div class="tip">
+        <h3>A normal exchange in the test file</h3>
+        <p>
+          ARP replies establish the local mapping. A UDP query to port 53 receives a DNS reply.
+          TCP completes its three steps and both sides send FIN. The Wireshark example later in
+          this report shows the original frames.
+        </p>
+      </div>
+    </section>
+    <section class="technical" id="memory" data-chapter="System design  /  State">
+      <h2>How the engine limits memory</h2>
+      <p class="lead">
+        The reader can process a long file without holding every packet in memory. It keeps
+        recent context and writes completed records to disk.
+      </p>
+      <h3>What stays in the tables?</h3>
+      <p>
+        ARP keeps the current MAC address, first observation, count and earlier requests. DNS
+        uses both IP addresses, both UDP ports, transaction ID, every question and VLAN. A new
+        query after completion starts a fresh lifetime. Repeated pending queries cannot keep a
+        record alive forever.
+      </p>
+      <p>
+        The DNS table stores compact fingerprints of all questions, the full answer set and the
+        response code. Only a small sample of earlier answers stays in memory. A difference
+        beyond that sample still changes the fingerprint. The complete records go to disk.
+      </p>
+      <div class="ink">
+        <h3>Packet time and cleanup time</h3>
+        <p>
+          Output preserves the original timestamp, even when it goes backward. A separate clock
+          remembers the latest capture time seen. It drives cleanup at most once per second and
+          skips empty seconds in the traffic file.
+        </p>
+      </div>
+      <h3>What happens when a table fills?</h3>
+      <p>
+        Idle and active time limits remove old entries. A full table can remove the least
+        recently used entry. Flows are written on expiry, eviction and end of file. Each scan
+        key holds up to 256 ports. SYN and ARP counters use 64 time buckets.
+      </p>
+      <div class="tip">
+        <h3>The cost of a limit</h3>
+        <p>
+          The first alert is written immediately. Later matches go into a separate summary.
+          Statistics show lost context. Disk use still grows as the engine exports evidence.
+        </p>
       </div>
     </section>
     <section id="start" data-chapter="Hands-on walkthrough">
@@ -353,6 +489,143 @@ DNS-1     DNS Spoofing</pre>
         </p>
       </div>
     </section>
+    <section class="technical" id="identity" data-chapter="Detection rules  /  ARP">
+      <h2>Which device was visible?</h2>
+      <p class="lead">
+        Ethernet identifies the next local hop. IP addresses describe endpoints as seen here.
+        Many remote addresses can share the same router MAC. NAT can rewrite the source address
+        and port.
+      </p>
+      <div class="ink">
+        <h3>A change in the ARP fixture</h3>
+        <p>
+          The engine saw 10.0.0.1 at 02:00:00:00:00:01. Later 02:00:00:00:00:99 claimed the
+          same IP. The alert keeps both MACs, the IP and the conflict count. These values come
+          from the file. The code assumes no fixed gateway, resolver, subnet or attacker.
+        </p>
+      </div>
+      <h3>How much history is enough?</h3>
+      <p>
+        ARP has no built-in proof of who sent a reply. ARP-1 needs at least two observations of
+        the earlier mapping. It excludes gratuitous messages and replies to known requests.
+        Unsolicited means no matching earlier request remains. A missed or expired request can
+        give the same result.
+      </p>
+      <p>
+        ARP-2 retains stable mappings for 30 minutes of inactivity. It groups conflicts by
+        target. A long gap can remove real evidence. Keeping old counts forever can connect
+        unrelated events. A misleading first mapping can also bias the history.
+      </p>
+      <h3>Why might a mapping keep changing?</h3>
+      <p>
+        Cache entries expire and legitimate messages can restore them. Capture placement may
+        reveal only one direction. DHCP reassignment, a new network card or gateway failover
+        can also explain a change.
+      </p>
+      <div class="tip">
+        <h3>Check before assigning blame</h3>
+        <p>
+          Compare the timing with lease and gateway records. A shared router MAC or an address
+          after NAT cannot identify a physical sender on its own.
+        </p>
+      </div>
+    </section>
+    <section class="technical" id="answers" data-chapter="Detection rules  /  DNS">
+      <h2>When do two replies disagree?</h2>
+      <p class="lead">
+        Classic DNS over UDP has no handshake or proof of the sender. A reply can match every
+        query field while carrying the wrong data.
+      </p>
+      <table>
+        <tr>
+          <th>Rule</th>
+          <th>Evidence available at the time</th>
+        </tr>
+        <tr>
+          <td>DNS-1</td>
+          <td>
+            Two different answer sets or response codes for the same transaction. Record order
+            and TTL alone do not count.
+          </td>
+        </tr>
+        <tr>
+          <td>DNS-2</td>
+          <td>
+            The observed query path and ARP evidence for this resolver disagree with the reply
+            path.
+          </td>
+        </tr>
+        <tr>
+          <td>DNS-3</td>
+          <td>
+            The client’s earlier matching exchanges or competing claims for the next hop
+            suggest a path change, even for a remote resolver.
+          </td>
+        </tr>
+      </table>
+      <h3>Why the order matters</h3>
+      <p>
+        An incorrect ARP mapping may put another device on the query path. The first reply can
+        look valid to the client. In the example, the MAC ending in 99 answers first. The
+        earlier MAC answers later. The client may ignore that second reply, but the observer
+        can compare both. DNS-1 keeps the later time.
+      </p>
+      <p>
+        An identical copy, a reused ID, several legitimate resolvers, multicast DNS, a quoted
+        packet or a short message alone cannot prove a conflict. Route changes still deserve
+        review.
+      </p>
+      <div class="tip">
+        <h3>What protection covers which layer?</h3>
+        <p>
+          DHCP snooping and dynamic ARP inspection need reliable address bindings. Segmentation
+          and resolver policy limit paths. DNSSEC can verify signed data with a valid trust
+          chain. DoT and DoH protect the transport and hide content here. Upstream data still
+          needs validation. ARP and TCP observations remain visible.
+        </p>
+      </div>
+    </section>
+    <section class="technical" id="patterns" data-chapter="Detection rules  /  Transport">
+      <h2>Why group packets differently?</h2>
+      <p class="lead">
+        A scan asks how many services one visible source contacts on one host. A flood asks how
+        much incomplete work reaches a destination across all sources.
+      </p>
+      <h3>Follow the replies</h3>
+      <p>
+        Closed TCP ports can reset both SYN and connect probes. On an open port, SYN-ACK
+        followed by an initiator reset supports a SYN probe. A valid final ACK supports a
+        connect probe. Without enough follow-up the engine reports an uncertain TCP probe.
+      </p>
+      <p>
+        For UDP, a matching ICMP type 3, code 3 quotation supports a closed port. Silence may
+        mean open, filtered or rate-limited. Matching the quoted addresses and ports prevents
+        unrelated errors from being counted.
+      </p>
+      <div class="ink">
+        <h3>A rate is an estimate</h3>
+        <p>
+          SYN-1 uses the full window. It records SYN, SYN-ACK, completed and reset counts,
+          flags, sizes and payload. Missing directions, lost packets and handshakes across
+          windows can bias the incomplete ratio. The capture cannot measure the server queue
+          directly.
+        </p>
+      </div>
+      <h3>Compare ordinary demand</h3>
+      <p>
+        Browsers, backups, starting IoT devices, shared NAT clients and approved management
+        tools can contact many services. Compare normal port counts, rates, completions,
+        payload, ARP and DNS before tuning. A capture cannot establish permission.
+      </p>
+      <div class="tip">
+        <h3>Protecting a busy service</h3>
+        <p>
+          SYN cookies reduce initial queue allocations. Queue sizing and rate controls can
+          help. Limits on individual senders can miss combined demand from many or spoofed
+          sources.
+        </p>
+      </div>
+    </section>
     <section id="model" data-chapter="Hybrid detection">
       <h2>How the model helps</h2>
       <p class="lead">
@@ -412,6 +685,55 @@ DNS-1     DNS Spoofing</pre>
       <div class="tip">
         The current model flagged 1,346 of 110,030 windows. Model flags are leads for a
         reviewer. They do not identify the attack type.
+      </div>
+    </section>
+    <section class="technical" id="cutoffs" data-chapter="Hybrid detection  /  Calibration">
+      <h2>How a score becomes a flag</h2>
+      <p class="lead">
+        Each 30-second group starts on a UTC time boundary. Addresses help form the groups. The
+        model never scores the raw addresses or the payload itself.
+      </p>
+      <h3>Start with a common threshold</h3>
+      <p>
+        V1 measured volume, packet sizes, port diversity, TCP flags, DNS responses and ARP
+        replies. The 99.9th percentile of calibration scores gave a cutoff of 0.778429. In
+        29.98 minutes of benign2, two flags meant an estimated four reviews per hour. This
+        short sample describes one network.
+      </p>
+      <div class="ink">
+        <h3>Why use different cutoffs?</h3>
+        <p>
+          V2 added flow age, completion, timing and address changes. One shared cutoff
+          initially flagged 28 windows in benign2. A normal pattern for one protocol can be
+          unusual for another.
+        </p>
+      </div>
+      <table>
+        <tr>
+          <th>Available windows for a protocol</th>
+          <th>V2 choice</th>
+        </tr>
+        <tr>
+          <td>At least 256 in each period</td>
+          <td>Take the higher of the training and calibration 99.9th percentiles.</td>
+        </tr>
+        <tr>
+          <td>Fewer in either period</td>
+          <td>Use the calibration percentile.</td>
+        </tr>
+      </table>
+      <h3>What counts as an overlap?</h3>
+      <p>
+        The protocol, observed participants and time must match a reviewed interval. For ARP
+        and DNS, a reviewed packet timestamp must also fall inside the observed span. A flagged
+        window carries no attack class.
+      </p>
+      <div class="tip">
+        <h3>A limit on the experiment</h3>
+        <p>
+          Both benign files informed development. The second file exposed the shared cutoff
+          problem. It cannot serve as a fresh independent test.
+        </p>
       </div>
     </section>
     <section id="data" data-chapter="Course evaluation">
@@ -520,6 +842,275 @@ DNS-1     DNS Spoofing</pre>
         still marked nine windows for review.
       </p>
     </section>
+    <section class="technical" id="baseline" data-chapter="Course evaluation  /  First run">
+      <h2>Before the rule changes</h2>
+      <p class="lead">
+        The first run used the four required attack families. The table shows seconds of
+        traffic and the original rule counts. HTTP-1 came later.
+      </p>
+      <table>
+        <tr>
+          <th>Recording</th>
+          <th>Seconds</th>
+          <th>Initial alerts by rule</th>
+        </tr>
+        <tr>
+          <td>benign1.pcap</td>
+          <td>1,799.633</td>
+          <td>None</td>
+        </tr>
+        <tr>
+          <td>benign2.pcap</td>
+          <td>1,798.937</td>
+          <td>None</td>
+        </tr>
+        <tr>
+          <td>ARPspoofing-stu.pcap</td>
+          <td>960.162</td>
+          <td>ARP-1 × 1</td>
+        </tr>
+        <tr>
+          <td>DNSspoofing-stu.pcap</td>
+          <td>4,620.153</td>
+          <td>ARP-1 × 6, DNS-2 × 524, DNS-3 × 154, SCAN-UDP × 26</td>
+        </tr>
+        <tr>
+          <td>DoS-SYN-stu.pcap</td>
+          <td>716.305</td>
+          <td>SYN-1 × 12</td>
+        </tr>
+        <tr>
+          <td>portScan-stu.pcap</td>
+          <td>1,499.902</td>
+          <td>SCAN-TCP × 19, SCAN-UDP × 110, SYN-1 × 18</td>
+        </tr>
+        <tr>
+          <td>DoS-slowloris-stu.pcap</td>
+          <td>2,219.714</td>
+          <td>None</td>
+        </tr>
+      </table>
+      <h3>Read the file header first</h3>
+      <p>
+        Five .pcap files actually contained PCAPNG. Wireshark editcap made nanosecond PCAP
+        copies. The ARP file declared a 1,500-byte capture limit but contained frames up to
+        49,014 bytes. Only the copy’s global limit changed. The original SHA-256 hashes stayed
+        identical.
+      </p>
+      <div class="tip">
+        <h3>One frame changed the interpretation</h3>
+        <p>
+          Frame 61031 in benign1 is a DNS response for dh.amcrestsecurity.com. The destination
+          is a temporary client port. Once the parser recognized a DNS reply, the scan counter
+          skipped it. Short replies still needed a later fix.
+        </p>
+      </div>
+    </section>
+    <section class="technical" id="dns-trial" data-chapter="Course evaluation  /  DNS">
+      <h2>A familiar path raised an alarm</h2>
+      <p class="lead">
+        After learning a conflicting MAC address, the earlier rules could flag genuine replies
+        on the normal gateway path. The rerun kept the files, thresholds and reference labels
+        fixed.
+      </p>
+      <table>
+        <tr>
+          <th>DNS outcome</th>
+          <th>Before</th>
+          <th>After</th>
+        </tr>
+        <tr>
+          <td>Matched alerts</td>
+          <td>175</td>
+          <td>240</td>
+        </tr>
+        <tr>
+          <td>False alerts</td>
+          <td>503</td>
+          <td>0</td>
+        </tr>
+        <tr>
+          <td>Reviewed precision</td>
+          <td>25.8%</td>
+          <td>100%</td>
+        </tr>
+        <tr>
+          <td>Incidents detected</td>
+          <td>10 of 12</td>
+          <td>12 of 12</td>
+        </tr>
+        <tr>
+          <td>Incident recall</td>
+          <td>83.3%</td>
+          <td>100%</td>
+        </tr>
+        <tr>
+          <td>Median delay</td>
+          <td>0 ms</td>
+          <td>0 ms</td>
+        </tr>
+      </table>
+      <h3>Which rules changed?</h3>
+      <table>
+        <tr>
+          <th>Rule</th>
+          <th>Matched before</th>
+          <th>Matched after</th>
+          <th>False before</th>
+          <th>False after</th>
+        </tr>
+        <tr>
+          <td>DNS-1</td>
+          <td>0</td>
+          <td>0</td>
+          <td>0</td>
+          <td>0</td>
+        </tr>
+        <tr>
+          <td>DNS-2</td>
+          <td>28</td>
+          <td>60</td>
+          <td>496</td>
+          <td>0</td>
+        </tr>
+        <tr>
+          <td>DNS-3</td>
+          <td>147</td>
+          <td>180</td>
+          <td>7</td>
+          <td>0</td>
+        </tr>
+      </table>
+      <div class="ink">
+        <h3>Read zero delay carefully</h3>
+        <p>
+          The first matching alert can have the same capture timestamp as the reference
+          response. The computer still takes time to process that packet.
+        </p>
+      </div>
+      <p>
+        The revised rules compare the query path with evidence specific to the resolver, client
+        or disputed next hop. The dashboard lists individual delays under Course evaluation.
+      </p>
+    </section>
+    <section
+      class="technical"
+      id="sensitivity"
+      data-chapter="Course evaluation  /  Thresholds"
+    >
+      <h2>How many ports are enough?</h2>
+      <p class="lead">
+        After the DNS change, the four required families produced 432 alerts. This snapshot
+        precedes HTTP-1 and the longer ARP history.
+      </p>
+      <table>
+        <tr>
+          <th>Family</th>
+          <th>Matched</th>
+          <th>False</th>
+          <th>Open</th>
+          <th>Found</th>
+          <th>Precision</th>
+          <th>Recall</th>
+        </tr>
+        <tr>
+          <td>ARP</td>
+          <td>7</td>
+          <td>0</td>
+          <td>0</td>
+          <td>7 / 11</td>
+          <td>100%</td>
+          <td>63.6%</td>
+        </tr>
+        <tr>
+          <td>Port scan</td>
+          <td>20</td>
+          <td>109</td>
+          <td>26</td>
+          <td>3 / 3</td>
+          <td>15.5%</td>
+          <td>100%</td>
+        </tr>
+        <tr>
+          <td>SYN flood</td>
+          <td>12</td>
+          <td>18</td>
+          <td>0</td>
+          <td>1 / 1</td>
+          <td>40%</td>
+          <td>100%</td>
+        </tr>
+        <tr>
+          <td>DNS</td>
+          <td>240</td>
+          <td>0</td>
+          <td>0</td>
+          <td>12 / 12</td>
+          <td>100%</td>
+          <td>100%</td>
+        </tr>
+        <tr>
+          <td>Total</td>
+          <td>279</td>
+          <td>127</td>
+          <td>26</td>
+          <td>23 / 27</td>
+          <td>68.7%</td>
+          <td>85.2%</td>
+        </tr>
+      </table>
+      <p>
+        Open alerts lack original labels. Counting none or all of them as correct puts full
+        precision between 64.6% and 70.6%.
+      </p>
+      <h3>Change only the scan threshold</h3>
+      <table>
+        <tr>
+          <th>Ports</th>
+          <th>False</th>
+          <th>Open</th>
+          <th>Precision</th>
+          <th>Recall</th>
+          <th>Median delay</th>
+        </tr>
+        <tr>
+          <td>10</td>
+          <td>139</td>
+          <td>1</td>
+          <td>18.2%</td>
+          <td>100%</td>
+          <td>0.799 ms</td>
+        </tr>
+        <tr>
+          <td>20</td>
+          <td>109</td>
+          <td>0</td>
+          <td>15.5%</td>
+          <td>100%</td>
+          <td>3.348 ms</td>
+        </tr>
+        <tr>
+          <td>40</td>
+          <td>82</td>
+          <td>0</td>
+          <td>18.8%</td>
+          <td>66.7%</td>
+          <td>4.490 ms</td>
+        </tr>
+      </table>
+      <p>
+        This experiment covers only the scan recording. At 10, 20 and 40 ports the UDP rule
+        emitted 145, 110 and 82 alerts. All three runs had 19 SCAN-TCP and 18 SYN-1 alerts.
+        Only the ten-port run added seven SCAN-3 alerts.
+      </p>
+      <div class="tip">
+        <h3>Why keep 20?</h3>
+        <p>
+          Raising the threshold to 40 missed one of three reviewed scans. Lowering it to 10
+          caught them sooner but added false alerts.
+        </p>
+      </div>
+    </section>
     <section data-chapter="Course evaluation">
       <h2>Which changes made a difference?</h2>
       <p class="lead">
@@ -575,6 +1166,182 @@ DNS-1     DNS Spoofing</pre>
         </div>
       </div>
     </section>
+    <section class="technical" id="workload" data-chapter="Course evaluation  /  Model">
+      <h2>Where did the extra flags go?</h2>
+      <p class="lead">
+        Each pair gives V1 first and V2 second. The last two columns split V2 flags into
+        windows with only a model flag and windows with both signals.
+      </p>
+      <table>
+        <tr>
+          <th>Recording</th>
+          <th>Alerts</th>
+          <th>Flags</th>
+          <th>Model only</th>
+          <th>Both</th>
+        </tr>
+        <tr>
+          <td>Benign 1</td>
+          <td>0 / 0</td>
+          <td>1 / 5</td>
+          <td>5</td>
+          <td>0</td>
+        </tr>
+        <tr>
+          <td>Benign 2</td>
+          <td>0 / 0</td>
+          <td>2 / 4</td>
+          <td>4</td>
+          <td>0</td>
+        </tr>
+        <tr>
+          <td>ARP</td>
+          <td>1 / 2</td>
+          <td>2 / 41</td>
+          <td>41</td>
+          <td>0</td>
+        </tr>
+        <tr>
+          <td>DNS</td>
+          <td>272 / 275</td>
+          <td>6 / 481</td>
+          <td>465</td>
+          <td>16</td>
+        </tr>
+        <tr>
+          <td>SYN flood</td>
+          <td>12 / 12</td>
+          <td>4 / 12</td>
+          <td>8</td>
+          <td>4</td>
+        </tr>
+        <tr>
+          <td>Port scan</td>
+          <td>147 / 147</td>
+          <td>34 / 331</td>
+          <td>240</td>
+          <td>91</td>
+        </tr>
+        <tr>
+          <td>Slowloris</td>
+          <td>34 / 34</td>
+          <td>104 / 472</td>
+          <td>449</td>
+          <td>23</td>
+        </tr>
+      </table>
+      <h3>Compare incidents instead of windows</h3>
+      <table>
+        <tr>
+          <th>Family</th>
+          <th>Reviewed</th>
+          <th>Model V1 / V2</th>
+          <th>Rules V1 / V2</th>
+          <th>Either V1 / V2</th>
+        </tr>
+        <tr>
+          <td>ARP</td>
+          <td>11</td>
+          <td>0 / 7</td>
+          <td>7 / 11</td>
+          <td>7 / 11</td>
+        </tr>
+        <tr>
+          <td>DNS</td>
+          <td>12</td>
+          <td>0 / 0</td>
+          <td>12 / 12</td>
+          <td>12 / 12</td>
+        </tr>
+        <tr>
+          <td>SYN flood</td>
+          <td>1</td>
+          <td>1 / 1</td>
+          <td>1 / 1</td>
+          <td>1 / 1</td>
+        </tr>
+        <tr>
+          <td>Port scan</td>
+          <td>3</td>
+          <td>2 / 3</td>
+          <td>3 / 3</td>
+          <td>3 / 3</td>
+        </tr>
+      </table>
+      <div class="tip">
+        <h3>Which four incidents did ARP-2 recover?</h3>
+        <p>
+          V2 flags plus the older rules would cover 26 incidents. Three new overlaps were
+          dns-arp-158, dns-arp-28 and dns-arp-4. Only the new rule found arp-arp-179.
+        </p>
+      </div>
+    </section>
+    <section class="technical" id="precision" data-chapter="Course evaluation  /  Precision">
+      <h2>Keep the detections, cut the noise</h2>
+      <p class="lead">
+        V2.1 changed only the scan recording’s alert count, from 147 to 20. The other six
+        counts stayed fixed. The model produced identical flags.
+      </p>
+      <table>
+        <tr>
+          <th>Original review</th>
+          <th>V2</th>
+          <th>V2.1</th>
+        </tr>
+        <tr>
+          <td>Matched alerts</td>
+          <td>283</td>
+          <td>283</td>
+        </tr>
+        <tr>
+          <td>Reviewed false alerts</td>
+          <td>127</td>
+          <td>0</td>
+        </tr>
+        <tr>
+          <td>Outside original labels</td>
+          <td>60</td>
+          <td>60</td>
+        </tr>
+        <tr>
+          <td>Precision on reviewed alerts</td>
+          <td>69.0%</td>
+          <td>100%</td>
+        </tr>
+        <tr>
+          <td>Possible full precision</td>
+          <td>60.2–73.0%</td>
+          <td>82.5–100%</td>
+        </tr>
+        <tr>
+          <td>Previously detected incidents lost</td>
+          <td>—</td>
+          <td>0</td>
+        </tr>
+      </table>
+      <h3>Two checks explain the change</h3>
+      <p>
+        SCAN-UDP reads the UDP length, response header and visible question labels. Source port
+        53 alone cannot identify DNS. The parser still records a short packet as truncated.
+      </p>
+      <p>
+        SYN-1 checks that a destination refusal acknowledges an observed attempt. Across many
+        ports, the remaining attempt rate must still reach the flood threshold. The scan rule
+        still sees the original traffic.
+      </p>
+      <div class="ink">
+        <h3>How to reproduce these bounds</h3>
+        <p>
+          For the lower bound divide matched alerts by all emitted alerts. For the upper bound
+          add every open alert to the numerator. The reviewed percentage excludes open alerts
+          from the denominator.
+        </p>
+      </div>
+      <p>
+        The comparison used the same reference IDs. The 20 remaining scan-file alerts included
+        19 TCP and one UDP alert. The three first detection times stayed unchanged.
+      </p>
+    </section>
     <section id="review" data-chapter="Evidence review">
       <h2>What does 27 out of 27 mean?</h2>
       <p class="lead">
@@ -603,8 +1370,8 @@ DNS-1     DNS Spoofing</pre>
         </div>
       </div>
       <div class="tip">
-        The original labels put precision between 82.5% and 100%. The follow-up below adds
-        evidence, but does not supply ground truth for every alert.
+        Use the original capture when checking a frame number. The same number in another file
+        refers to a different packet.
       </div>
     </section>
     <section data-chapter="Evidence review">
@@ -659,6 +1426,694 @@ DNS-1     DNS Spoofing</pre>
           would help establish intent.
         </p>
       </div>
+    </section>
+    <section
+      class="technical"
+      id="http1"
+      data-chapter="Packet register  /  DoS-slowloris-stu.pcap"
+    >
+      <h2>HTTP evidence · R01 to R17</h2>
+      <p class="lead">
+        Age starts at the first header byte. Adds counts new extensions. Parallel counts
+        overlapping streams supported by the later review.
+      </p>
+      <table>
+        <tr>
+          <th>ID</th>
+          <th>Frame</th>
+          <th>Stream</th>
+          <th>Age (s)</th>
+          <th>Adds</th>
+          <th>Parallel</th>
+          <th>ACK frame</th>
+          <th>400 frame</th>
+        </tr>
+        <tr>
+          <td>R01</td>
+          <td>192497</td>
+          <td>2924</td>
+          <td>100.041</td>
+          <td>2</td>
+          <td>8</td>
+          <td>192510</td>
+          <td>534036</td>
+        </tr>
+        <tr>
+          <td>R02</td>
+          <td>202828</td>
+          <td>2954</td>
+          <td>124.073</td>
+          <td>2</td>
+          <td>100</td>
+          <td>202834</td>
+          <td>533929</td>
+        </tr>
+        <tr>
+          <td>R03</td>
+          <td>207713</td>
+          <td>2976</td>
+          <td>170.104</td>
+          <td>2</td>
+          <td>147</td>
+          <td>207718</td>
+          <td>533870</td>
+        </tr>
+        <tr>
+          <td>R04</td>
+          <td>214376</td>
+          <td>3055</td>
+          <td>183.103</td>
+          <td>2</td>
+          <td>189</td>
+          <td>214381</td>
+          <td>533734</td>
+        </tr>
+        <tr>
+          <td>R05</td>
+          <td>216580</td>
+          <td>2914</td>
+          <td>200.048</td>
+          <td>3</td>
+          <td>223</td>
+          <td>216584</td>
+          <td>533987</td>
+        </tr>
+        <tr>
+          <td>R06</td>
+          <td>223846</td>
+          <td>2954</td>
+          <td>224.074</td>
+          <td>3</td>
+          <td>223</td>
+          <td>223853</td>
+          <td>533929</td>
+        </tr>
+        <tr>
+          <td>R07</td>
+          <td>225863</td>
+          <td>3389</td>
+          <td>228.129</td>
+          <td>2</td>
+          <td>224</td>
+          <td>225869</td>
+          <td>533449</td>
+        </tr>
+        <tr>
+          <td>R08</td>
+          <td>243673</td>
+          <td>2976</td>
+          <td>278.107</td>
+          <td>3</td>
+          <td>259</td>
+          <td>243679</td>
+          <td>533870</td>
+        </tr>
+        <tr>
+          <td>R09</td>
+          <td>252951</td>
+          <td>2914</td>
+          <td>300.048</td>
+          <td>4</td>
+          <td>259</td>
+          <td>252959</td>
+          <td>533987</td>
+        </tr>
+        <tr>
+          <td>R10</td>
+          <td>264875</td>
+          <td>2954</td>
+          <td>326.072</td>
+          <td>4</td>
+          <td>259</td>
+          <td>264878</td>
+          <td>533929</td>
+        </tr>
+        <tr>
+          <td>R11</td>
+          <td>274606</td>
+          <td>3117</td>
+          <td>343.216</td>
+          <td>2</td>
+          <td>274</td>
+          <td>274607</td>
+          <td>533621</td>
+        </tr>
+        <tr>
+          <td>R12</td>
+          <td>277999</td>
+          <td>2995</td>
+          <td>388.114</td>
+          <td>4</td>
+          <td>274</td>
+          <td>278001</td>
+          <td>533845</td>
+        </tr>
+        <tr>
+          <td>R13</td>
+          <td>279824</td>
+          <td>3302</td>
+          <td>381.176</td>
+          <td>3</td>
+          <td>274</td>
+          <td>279830</td>
+          <td>533447</td>
+        </tr>
+        <tr>
+          <td>R14</td>
+          <td>281353</td>
+          <td>3107</td>
+          <td>413.14</td>
+          <td>4</td>
+          <td>277</td>
+          <td>281365</td>
+          <td>533594</td>
+        </tr>
+        <tr>
+          <td>R15</td>
+          <td>282789</td>
+          <td>3099</td>
+          <td>440.224</td>
+          <td>3</td>
+          <td>277</td>
+          <td>282794</td>
+          <td>533595</td>
+        </tr>
+        <tr>
+          <td>R16</td>
+          <td>295439</td>
+          <td>3003</td>
+          <td>497.121</td>
+          <td>5</td>
+          <td>277</td>
+          <td>295451</td>
+          <td>533789</td>
+        </tr>
+        <tr>
+          <td>R17</td>
+          <td>318495</td>
+          <td>2954</td>
+          <td>527.07</td>
+          <td>6</td>
+          <td>277</td>
+          <td>318498</td>
+          <td>533929</td>
+        </tr>
+      </table>
+      <div class="tip">
+        <h3>How HTTP-1 reads a connection</h3>
+        <p>
+          The first plaintext HTTP/1.x request needs an observed TCP handshake. Sequence checks
+          discard retransmissions. A gap ends the candidate. A complete header or a closed
+          connection clears it.
+        </p>
+      </div>
+    </section>
+    <section
+      class="technical"
+      id="http18"
+      data-chapter="Packet register  /  DoS-slowloris-stu.pcap"
+    >
+      <h2>HTTP evidence · R18 to R34</h2>
+      <p class="lead">
+        Follow the trigger frame to the peer’s acknowledgement and later HTTP 400 response.
+        Stream IDs can repeat across alerts.
+      </p>
+      <table>
+        <tr>
+          <th>ID</th>
+          <th>Frame</th>
+          <th>Stream</th>
+          <th>Age (s)</th>
+          <th>Adds</th>
+          <th>Parallel</th>
+          <th>ACK frame</th>
+          <th>400 frame</th>
+        </tr>
+        <tr>
+          <td>R18</td>
+          <td>320422</td>
+          <td>3105</td>
+          <td>532.15</td>
+          <td>5</td>
+          <td>277</td>
+          <td>320429</td>
+          <td>533609</td>
+        </tr>
+        <tr>
+          <td>R19</td>
+          <td>323457</td>
+          <td>3117</td>
+          <td>547.305</td>
+          <td>3</td>
+          <td>277</td>
+          <td>323458</td>
+          <td>533621</td>
+        </tr>
+        <tr>
+          <td>R20</td>
+          <td>325299</td>
+          <td>3302</td>
+          <td>556.246</td>
+          <td>4</td>
+          <td>277</td>
+          <td>325304</td>
+          <td>533447</td>
+        </tr>
+        <tr>
+          <td>R21</td>
+          <td>327736</td>
+          <td>2914</td>
+          <td>600.047</td>
+          <td>7</td>
+          <td>277</td>
+          <td>327740</td>
+          <td>533987</td>
+        </tr>
+        <tr>
+          <td>R22</td>
+          <td>330661</td>
+          <td>2954</td>
+          <td>628.07</td>
+          <td>7</td>
+          <td>277</td>
+          <td>330666</td>
+          <td>533929</td>
+        </tr>
+        <tr>
+          <td>R23</td>
+          <td>337345</td>
+          <td>3301</td>
+          <td>647.239</td>
+          <td>5</td>
+          <td>277</td>
+          <td>337346</td>
+          <td>533278</td>
+        </tr>
+        <tr>
+          <td>R24</td>
+          <td>340796</td>
+          <td>2914</td>
+          <td>700.046</td>
+          <td>8</td>
+          <td>277</td>
+          <td>340811</td>
+          <td>533987</td>
+        </tr>
+        <tr>
+          <td>R25</td>
+          <td>356047</td>
+          <td>2999</td>
+          <td>713.142</td>
+          <td>7</td>
+          <td>277</td>
+          <td>356059</td>
+          <td>533819</td>
+        </tr>
+        <tr>
+          <td>R26</td>
+          <td>364385</td>
+          <td>2954</td>
+          <td>728.07</td>
+          <td>8</td>
+          <td>277</td>
+          <td>364390</td>
+          <td>533929</td>
+        </tr>
+        <tr>
+          <td>R27</td>
+          <td>378818</td>
+          <td>3087</td>
+          <td>736.327</td>
+          <td>5</td>
+          <td>277</td>
+          <td>378827</td>
+          <td>533588</td>
+        </tr>
+        <tr>
+          <td>R28</td>
+          <td>391031</td>
+          <td>3117</td>
+          <td>754.399</td>
+          <td>4</td>
+          <td>277</td>
+          <td>391032</td>
+          <td>533621</td>
+        </tr>
+        <tr>
+          <td>R29</td>
+          <td>394490</td>
+          <td>3055</td>
+          <td>784.196</td>
+          <td>7</td>
+          <td>277</td>
+          <td>394493</td>
+          <td>533734</td>
+        </tr>
+        <tr>
+          <td>R30</td>
+          <td>396179</td>
+          <td>2914</td>
+          <td>800.046</td>
+          <td>9</td>
+          <td>277</td>
+          <td>396183</td>
+          <td>533987</td>
+        </tr>
+        <tr>
+          <td>R31</td>
+          <td>397822</td>
+          <td>2919</td>
+          <td>811.05</td>
+          <td>9</td>
+          <td>277</td>
+          <td>397827</td>
+          <td>534047</td>
+        </tr>
+        <tr>
+          <td>R32</td>
+          <td>409612</td>
+          <td>2976</td>
+          <td>824.151</td>
+          <td>8</td>
+          <td>277</td>
+          <td>409616</td>
+          <td>533870</td>
+        </tr>
+        <tr>
+          <td>R33</td>
+          <td>412812</td>
+          <td>3302</td>
+          <td>821.313</td>
+          <td>6</td>
+          <td>277</td>
+          <td>412817</td>
+          <td>533447</td>
+        </tr>
+        <tr>
+          <td>R34</td>
+          <td>431704</td>
+          <td>3042</td>
+          <td>900.0</td>
+          <td>10</td>
+          <td>277</td>
+          <td>431710</td>
+          <td>533599</td>
+        </tr>
+      </table>
+      <div class="tip">
+        <h3>Why the groups matter</h3>
+        <p>
+          The rule groups active requests by client, server, port and VLAN. It limits repeated
+          alerts per group. Only the Slowloris file triggered HTTP-1 in the seven-file replay.
+        </p>
+      </div>
+    </section>
+    <section
+      class="technical"
+      id="udp"
+      data-chapter="Packet register  /  DNSspoofing-stu.pcap"
+    >
+      <h2>UDP evidence · R35 to R60</h2>
+      <p class="lead">
+        Ports are distinct destinations in the last ten seconds. Replies and quoted ICMP
+        refusals must follow a matching send within two seconds.
+      </p>
+      <table>
+        <tr>
+          <th>ID</th>
+          <th>Frame</th>
+          <th>Destination</th>
+          <th>Ports</th>
+          <th>Replies</th>
+          <th>Pairs</th>
+          <th>ICMP</th>
+          <th>Finding</th>
+        </tr>
+        <tr>
+          <td>R35</td>
+          <td>4390</td>
+          <td>205.174.165.69</td>
+          <td>20</td>
+          <td>0</td>
+          <td>0</td>
+          <td>0</td>
+          <td>Scan-like</td>
+        </tr>
+        <tr>
+          <td>R36</td>
+          <td>10585</td>
+          <td>66.23.204.162</td>
+          <td>20</td>
+          <td>19</td>
+          <td>19</td>
+          <td>0</td>
+          <td>Likely false</td>
+        </tr>
+        <tr>
+          <td>R37</td>
+          <td>10923</td>
+          <td>192.99.160.133</td>
+          <td>20</td>
+          <td>20</td>
+          <td>20</td>
+          <td>0</td>
+          <td>Likely false</td>
+        </tr>
+        <tr>
+          <td>R38</td>
+          <td>10925</td>
+          <td>147.135.36.150</td>
+          <td>20</td>
+          <td>20</td>
+          <td>20</td>
+          <td>0</td>
+          <td>Likely false</td>
+        </tr>
+        <tr>
+          <td>R39</td>
+          <td>22063</td>
+          <td>205.174.165.69</td>
+          <td>4524</td>
+          <td>0</td>
+          <td>0</td>
+          <td>7</td>
+          <td>Scan-like</td>
+        </tr>
+        <tr>
+          <td>R40</td>
+          <td>28642</td>
+          <td>66.23.204.162</td>
+          <td>46</td>
+          <td>43</td>
+          <td>43</td>
+          <td>0</td>
+          <td>Likely false</td>
+        </tr>
+        <tr>
+          <td>R41</td>
+          <td>29325</td>
+          <td>192.99.160.133</td>
+          <td>47</td>
+          <td>39</td>
+          <td>39</td>
+          <td>0</td>
+          <td>Likely false</td>
+        </tr>
+        <tr>
+          <td>R42</td>
+          <td>29546</td>
+          <td>147.135.36.150</td>
+          <td>45</td>
+          <td>40</td>
+          <td>40</td>
+          <td>0</td>
+          <td>Likely false</td>
+        </tr>
+        <tr>
+          <td>R43</td>
+          <td>42175</td>
+          <td>205.174.165.69</td>
+          <td>4628</td>
+          <td>0</td>
+          <td>0</td>
+          <td>8</td>
+          <td>Scan-like</td>
+        </tr>
+        <tr>
+          <td>R44</td>
+          <td>48095</td>
+          <td>66.23.204.162</td>
+          <td>50</td>
+          <td>48</td>
+          <td>48</td>
+          <td>0</td>
+          <td>Likely false</td>
+        </tr>
+        <tr>
+          <td>R45</td>
+          <td>48578</td>
+          <td>192.99.160.133</td>
+          <td>49</td>
+          <td>46</td>
+          <td>46</td>
+          <td>0</td>
+          <td>Likely false</td>
+        </tr>
+        <tr>
+          <td>R46</td>
+          <td>48973</td>
+          <td>147.135.36.150</td>
+          <td>49</td>
+          <td>47</td>
+          <td>47</td>
+          <td>0</td>
+          <td>Likely false</td>
+        </tr>
+        <tr>
+          <td>R47</td>
+          <td>62612</td>
+          <td>205.174.165.69</td>
+          <td>4718</td>
+          <td>0</td>
+          <td>0</td>
+          <td>8</td>
+          <td>Scan-like</td>
+        </tr>
+        <tr>
+          <td>R48</td>
+          <td>71411</td>
+          <td>66.23.204.162</td>
+          <td>48</td>
+          <td>48</td>
+          <td>48</td>
+          <td>0</td>
+          <td>Likely false</td>
+        </tr>
+        <tr>
+          <td>R49</td>
+          <td>71442</td>
+          <td>192.99.160.133</td>
+          <td>48</td>
+          <td>43</td>
+          <td>43</td>
+          <td>0</td>
+          <td>Likely false</td>
+        </tr>
+        <tr>
+          <td>R50</td>
+          <td>72145</td>
+          <td>147.135.36.150</td>
+          <td>45</td>
+          <td>45</td>
+          <td>45</td>
+          <td>0</td>
+          <td>Likely false</td>
+        </tr>
+        <tr>
+          <td>R51</td>
+          <td>84751</td>
+          <td>205.174.165.69</td>
+          <td>4691</td>
+          <td>0</td>
+          <td>0</td>
+          <td>7</td>
+          <td>Scan-like</td>
+        </tr>
+        <tr>
+          <td>R52</td>
+          <td>92504</td>
+          <td>192.99.160.133</td>
+          <td>45</td>
+          <td>44</td>
+          <td>44</td>
+          <td>0</td>
+          <td>Likely false</td>
+        </tr>
+        <tr>
+          <td>R53</td>
+          <td>92512</td>
+          <td>66.23.204.162</td>
+          <td>47</td>
+          <td>47</td>
+          <td>47</td>
+          <td>0</td>
+          <td>Likely false</td>
+        </tr>
+        <tr>
+          <td>R54</td>
+          <td>93518</td>
+          <td>147.135.36.150</td>
+          <td>45</td>
+          <td>45</td>
+          <td>45</td>
+          <td>0</td>
+          <td>Likely false</td>
+        </tr>
+        <tr>
+          <td>R55</td>
+          <td>104885</td>
+          <td>205.174.165.69</td>
+          <td>4489</td>
+          <td>0</td>
+          <td>0</td>
+          <td>9</td>
+          <td>Scan-like</td>
+        </tr>
+        <tr>
+          <td>R56</td>
+          <td>111522</td>
+          <td>192.99.160.133</td>
+          <td>47</td>
+          <td>44</td>
+          <td>44</td>
+          <td>0</td>
+          <td>Likely false</td>
+        </tr>
+        <tr>
+          <td>R57</td>
+          <td>111645</td>
+          <td>66.23.204.162</td>
+          <td>48</td>
+          <td>46</td>
+          <td>46</td>
+          <td>0</td>
+          <td>Likely false</td>
+        </tr>
+        <tr>
+          <td>R58</td>
+          <td>112187</td>
+          <td>147.135.36.150</td>
+          <td>48</td>
+          <td>46</td>
+          <td>46</td>
+          <td>0</td>
+          <td>Likely false</td>
+        </tr>
+        <tr>
+          <td>R59</td>
+          <td>124015</td>
+          <td>205.174.165.69</td>
+          <td>4659</td>
+          <td>0</td>
+          <td>0</td>
+          <td>8</td>
+          <td>Scan-like</td>
+        </tr>
+        <tr>
+          <td>R60</td>
+          <td>134221</td>
+          <td>205.174.165.69</td>
+          <td>3546</td>
+          <td>0</td>
+          <td>0</td>
+          <td>10</td>
+          <td>Scan-like</td>
+        </tr>
+      </table>
+      <figcaption>
+        Pairs counts ports sharing the most common request and reply sizes. The 75% cutoff is a
+        review heuristic for these captures. Scan-like means intent remains open.
+      </figcaption>
     </section>
     <section id="live" data-chapter="Live monitoring">
       <h2>Watch a local connection</h2>
@@ -748,8 +2203,8 @@ DNS-1     DNS Spoofing</pre>
         <div>
           <h3>Which PDF should I open?</h3>
           <p>
-            <b>Project report</b> opens this guide from the sidebar. On a narrow screen, open
-            the navigation menu first.
+            <b>Final report</b> opens this guide from the sidebar. On a narrow screen, open the
+            navigation menu first.
           </p>
           <p>
             <b>Export PDF</b> saves a capture summary and alerts matching your current filters
@@ -842,11 +2297,1045 @@ DNS-1     DNS Spoofing</pre>
         points to unrelated data.
       </p>
     </section>
+    <section class="technical" id="checks" data-chapter="Verification  /  Fixtures">
+      <h2>Test one behavior at a time</h2>
+      <p class="lead">
+        Scapy creates independent samples with the same benign opening. The manifest fixes the
+        time intervals before any detector runs. Every rule sees every file.
+      </p>
+      <table>
+        <tr>
+          <th>Fixture</th>
+          <th>Alerts</th>
+          <th>Found / missed</th>
+          <th>False</th>
+          <th>Delay (s)</th>
+        </tr>
+        <tr>
+          <td>Benign</td>
+          <td>None</td>
+          <td>—</td>
+          <td>0</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td>ARP</td>
+          <td>ARP-1</td>
+          <td>1 / 0</td>
+          <td>0</td>
+          <td>0.200</td>
+        </tr>
+        <tr>
+          <td>Scan</td>
+          <td>SCAN-1 and SCAN-TCP</td>
+          <td>1 / 0</td>
+          <td>0</td>
+          <td>1.900</td>
+        </tr>
+        <tr>
+          <td>SYN</td>
+          <td>SYN-1</td>
+          <td>1 / 0</td>
+          <td>0</td>
+          <td>1.998</td>
+        </tr>
+        <tr>
+          <td>DNS</td>
+          <td>DNS-1, DNS-2 and DNS-3</td>
+          <td>1 / 0</td>
+          <td>0</td>
+          <td>0.010</td>
+        </tr>
+      </table>
+      <p>
+        Each listed rule fired once. The scan fixture took 0.900 seconds at ten ports. At forty
+        ports it never fired. All three thresholds produced zero false alerts here.
+      </p>
+      <h3>What else do the tests cover?</h3>
+      <p>
+        The suite checks both byte orders and timestamp precisions, VLANs, malformed or short
+        frames, fragments, ICMP quotations, DNS compression loops, reused TCP tuples, timeouts
+        and normal lookalikes. Repeatable random inputs test safe failure. Stress tests check
+        table sizes after every packet.
+      </p>
+      <div class="ink">
+        <h3>A separate Windows live check</h3>
+        <p>
+          A prior Wi-Fi session with Npcap processed 638 packets with zero alerts and zero
+          reported drops. Drop counts depend on the capture backend. Packet-to-alert latency
+          includes buffering and processing. The stream tests also covered start, stop and
+          final exports. This single run cannot establish sustained speed.
+        </p>
+      </div>
+    </section>
+    <section class="technical" id="rates" data-chapter="Verification  /  Timing">
+      <h2>Read the clock on each chart</h2>
+      <p class="lead">
+        Both charts use one-second buckets from the start of the recording. Empty seconds
+        appear as zero. Each chart has its own vertical scale.
+      </p>
+      <h3>Test fixture · All packets per second</h3>
+      <svg class="trace" viewBox="0 0 680 221" xmlns="http://www.w3.org/2000/svg">
+        <path d="M66 175H656" stroke="#d4dfeb" />
+        <text x="58" y="180" text-anchor="end">0</text>
+        <path d="M66 100H656" stroke="#d4dfeb" />
+        <text x="58" y="105" text-anchor="end">250</text>
+        <path d="M66 25H656" stroke="#d4dfeb" />
+        <text x="58" y="30" text-anchor="end">500</text>
+        <text x="66.0" y="202">0s</text>
+        <text x="194.3" y="202">5s</text>
+        <text x="322.5" y="202">10s</text>
+        <text x="450.8" y="202">15s</text>
+        <text x="579.0" y="202">20s</text>
+        <rect x="66.00" y="174.70" width="24.11" height="0.30" fill="#107e80" />
+        <rect x="91.65" y="174.70" width="24.11" height="0.30" fill="#107e80" />
+        <rect x="117.30" y="174.70" width="24.11" height="0.30" fill="#107e80" />
+        <rect x="142.96" y="174.70" width="24.11" height="0.30" fill="#107e80" />
+        <rect x="168.61" y="174.40" width="24.11" height="0.60" fill="#107e80" />
+        <rect x="194.26" y="174.40" width="24.11" height="0.60" fill="#107e80" />
+        <rect x="219.91" y="174.40" width="24.11" height="0.60" fill="#107e80" />
+        <rect x="245.57" y="174.10" width="24.11" height="0.90" fill="#107e80" />
+        <rect x="271.22" y="174.40" width="24.11" height="0.60" fill="#107e80" />
+        <rect x="296.87" y="174.70" width="24.11" height="0.30" fill="#107e80" />
+        <rect x="579.04" y="25.00" width="24.11" height="150.00" fill="#107e80" />
+        <rect x="604.70" y="25.00" width="24.11" height="150.00" fill="#107e80" />
+        <rect x="630.35" y="145.00" width="24.11" height="30.00" fill="#107e80" />
+      </svg>
+      <p>
+        After the normal opening and a gap, small SYN-only packets from many sources reach one
+        host without completing connections. The burst starts at 20 seconds. SYN-1 fires just
+        before 22 seconds.
+      </p>
+      <h3>University file · Packets with the SYN bit per second</h3>
+      <svg class="trace" viewBox="0 0 680 221" xmlns="http://www.w3.org/2000/svg">
+        <path d="M66 175H656" stroke="#d4dfeb" />
+        <text x="58" y="180" text-anchor="end">0</text>
+        <path d="M66 100H656" stroke="#d4dfeb" />
+        <text x="58" y="105" text-anchor="end">10,000</text>
+        <path d="M66 25H656" stroke="#d4dfeb" />
+        <text x="58" y="30" text-anchor="end">20,000</text>
+        <text x="66.0" y="202">0s</text>
+        <text x="148.3" y="202">100s</text>
+        <text x="230.6" y="202">200s</text>
+        <text x="312.9" y="202">300s</text>
+        <text x="395.1" y="202">400s</text>
+        <text x="477.4" y="202">500s</text>
+        <text x="559.7" y="202">600s</text>
+        <text x="642.0" y="202">700s</text>
+        <rect x="66.82" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="67.65" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="68.47" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="69.29" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="70.11" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="70.94" y="174.94" width="0.77" height="0.06" fill="#107e80" />
+        <rect x="71.76" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="72.58" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="73.41" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="74.23" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="75.05" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="75.87" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="76.70" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="77.52" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="78.34" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="79.17" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="79.99" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="80.81" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="81.63" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="82.46" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="84.10" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="84.93" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="85.75" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="86.57" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="87.39" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="88.22" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="89.04" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="89.86" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="90.69" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="91.51" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="92.33" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="93.15" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="93.98" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="94.80" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="95.62" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="96.45" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="97.27" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="98.09" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="99.74" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="100.56" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="101.38" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="102.21" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="103.03" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="103.85" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="104.68" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="105.50" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="106.32" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="107.14" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="107.97" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="108.79" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="109.61" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="110.44" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="111.26" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="112.08" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="112.90" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="113.73" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="114.55" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="115.37" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="116.20" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="117.02" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="117.84" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="118.66" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="119.49" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="120.31" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="121.13" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="121.96" y="174.95" width="0.77" height="0.05" fill="#107e80" />
+        <rect x="122.78" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="123.60" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="124.42" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="125.25" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="126.07" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="126.89" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="127.72" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="128.54" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="129.36" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="130.18" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="131.01" y="174.93" width="0.77" height="0.07" fill="#107e80" />
+        <rect x="131.83" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="132.65" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="133.48" y="174.94" width="0.77" height="0.06" fill="#107e80" />
+        <rect x="134.30" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="135.12" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="135.94" y="174.95" width="0.77" height="0.05" fill="#107e80" />
+        <rect x="136.77" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="137.59" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="138.41" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="139.24" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="140.06" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="140.88" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="141.70" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="142.53" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="143.35" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="144.17" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="145.00" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="146.64" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="147.46" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="148.29" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="149.11" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="149.93" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="150.76" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="151.58" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="152.40" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="153.22" y="174.95" width="0.77" height="0.05" fill="#107e80" />
+        <rect x="154.05" y="174.93" width="0.77" height="0.07" fill="#107e80" />
+        <rect x="154.87" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="155.69" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="156.52" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="157.34" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="158.16" y="174.93" width="0.77" height="0.07" fill="#107e80" />
+        <rect x="158.98" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="159.81" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="160.63" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="162.28" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="163.10" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="163.92" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="164.74" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="165.57" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="166.39" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="167.21" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="168.04" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="168.86" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="169.68" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="171.33" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="172.15" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="172.97" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="173.80" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="174.62" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="175.44" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="176.26" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="177.09" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="177.91" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="178.73" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="179.56" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="180.38" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="181.20" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="182.03" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="182.85" y="174.95" width="0.77" height="0.05" fill="#107e80" />
+        <rect x="183.67" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="184.49" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="185.32" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="186.96" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="187.79" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="188.61" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="189.43" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="190.25" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="191.08" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="191.90" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="192.72" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="193.55" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="194.37" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="196.01" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="196.84" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="197.66" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="198.48" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="199.31" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="200.13" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="200.95" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="201.77" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="202.60" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="203.42" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="204.24" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="205.07" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="205.89" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="206.71" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="207.53" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="208.36" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="209.18" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="210.00" y="174.94" width="0.77" height="0.06" fill="#107e80" />
+        <rect x="210.83" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="211.65" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="212.47" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="213.29" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="214.12" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="214.94" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="215.76" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="216.59" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="217.41" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="218.23" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="219.05" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="220.70" y="174.93" width="0.77" height="0.07" fill="#107e80" />
+        <rect x="221.52" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="222.35" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="223.17" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="223.99" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="224.81" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="225.64" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="227.28" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="228.11" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="228.93" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="229.75" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="230.57" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="231.40" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="232.22" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="233.04" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="233.87" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="234.69" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="235.51" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="236.33" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="237.16" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="237.98" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="238.80" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="239.63" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="240.45" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="241.27" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="242.09" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="242.92" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="243.74" y="174.93" width="0.77" height="0.07" fill="#107e80" />
+        <rect x="244.56" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="245.39" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="246.21" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="247.03" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="247.85" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="248.68" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="249.50" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="250.32" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="251.15" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="251.97" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="252.79" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="253.62" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="254.44" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="255.26" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="256.08" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="256.91" y="174.95" width="0.77" height="0.05" fill="#107e80" />
+        <rect x="257.73" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="258.55" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="259.38" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="261.02" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="261.84" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="262.67" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="263.49" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="264.31" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="265.14" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="265.96" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="266.78" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="267.60" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="268.43" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="270.07" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="270.90" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="271.72" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="272.54" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="273.36" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="274.19" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="275.01" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="275.83" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="276.66" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="277.48" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="278.30" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="279.12" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="279.95" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="280.77" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="281.59" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="282.42" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="283.24" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="284.06" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="285.71" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="286.53" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="287.35" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="288.18" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="289.00" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="289.82" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="290.64" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="291.47" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="292.29" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="293.11" y="174.94" width="0.77" height="0.06" fill="#107e80" />
+        <rect x="294.76" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="295.58" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="296.40" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="297.23" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="298.05" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="298.87" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="299.70" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="300.52" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="301.34" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="302.16" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="302.99" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="303.81" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="304.63" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="305.46" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="306.28" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="307.10" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="307.92" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="308.75" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="309.57" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="310.39" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="311.22" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="312.86" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="313.68" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="314.51" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="315.33" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="316.15" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="316.98" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="317.80" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="318.62" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="319.44" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="320.27" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="321.09" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="321.91" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="322.74" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="323.56" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="324.38" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="325.21" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="326.03" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="326.85" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="327.67" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="328.50" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="329.32" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="330.14" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="330.97" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="331.79" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="332.61" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="333.43" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="335.08" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="335.90" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="336.73" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="337.55" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="338.37" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="339.19" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="340.02" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="340.84" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="341.66" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="342.49" y="174.95" width="0.77" height="0.05" fill="#107e80" />
+        <rect x="343.31" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="344.13" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="344.95" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="345.78" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="346.60" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="347.42" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="348.25" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="349.07" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="349.89" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="350.71" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="351.54" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="352.36" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="353.18" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="354.01" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="354.83" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="355.65" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="356.47" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="357.30" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="358.12" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="358.94" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="359.77" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="360.59" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="361.41" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="362.23" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="363.06" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="363.88" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="364.70" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="365.53" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="366.35" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="367.17" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="367.99" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="368.82" y="174.95" width="0.77" height="0.05" fill="#107e80" />
+        <rect x="369.64" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="370.46" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="371.29" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="372.11" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="372.93" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="373.75" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="374.58" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="375.40" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="376.22" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="377.05" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="377.87" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="378.69" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="379.51" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="380.34" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="381.16" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="381.98" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="382.81" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="384.45" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="385.27" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="386.10" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="386.92" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="387.74" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="388.57" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="389.39" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="390.21" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="391.03" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="391.86" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="392.68" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="393.50" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="394.33" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="395.15" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="395.97" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="396.79" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="397.62" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="398.44" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="399.26" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="400.09" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="400.91" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="401.73" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="402.56" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="403.38" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="404.20" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="405.02" y="174.94" width="0.77" height="0.06" fill="#107e80" />
+        <rect x="405.85" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="406.67" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="407.49" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="409.14" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="409.96" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="410.78" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="411.61" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="412.43" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="413.25" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="414.08" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="414.90" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="415.72" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="416.54" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="418.19" y="174.95" width="0.77" height="0.05" fill="#107e80" />
+        <rect x="419.01" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="419.84" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="420.66" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="421.48" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="422.30" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="423.13" y="174.94" width="0.77" height="0.06" fill="#107e80" />
+        <rect x="423.95" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="424.77" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="425.60" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="427.24" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="428.06" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="428.89" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="429.71" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="430.53" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="431.36" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="432.18" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="433.00" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="433.82" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="434.65" y="174.95" width="0.77" height="0.05" fill="#107e80" />
+        <rect x="435.47" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="436.29" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="437.12" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="437.94" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="438.76" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="439.58" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="440.41" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="441.23" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="442.05" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="442.88" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="443.70" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="444.52" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="445.34" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="446.17" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="446.99" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="447.81" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="448.64" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="449.46" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="450.28" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="451.10" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="451.93" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="452.75" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="453.57" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="454.40" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="455.22" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="456.04" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="456.86" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="457.69" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="458.51" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="459.33" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="460.98" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="461.80" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="462.62" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="463.45" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="464.27" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="465.09" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="465.92" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="466.74" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="467.56" y="174.95" width="0.77" height="0.05" fill="#107e80" />
+        <rect x="468.38" y="174.95" width="0.77" height="0.05" fill="#107e80" />
+        <rect x="470.03" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="470.85" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="471.68" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="472.50" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="473.32" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="474.15" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="474.97" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="475.79" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="476.61" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="477.44" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="479.08" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="479.91" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="480.73" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="481.55" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="482.37" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="483.20" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="484.02" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="484.84" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="485.67" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="486.49" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="487.31" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="488.13" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="488.96" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="489.78" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="490.60" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="491.43" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="492.25" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="493.07" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="494.72" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="495.54" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="496.36" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="497.19" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="498.01" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="498.83" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="499.65" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="500.48" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="501.30" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="502.12" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="502.95" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="503.77" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="504.59" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="505.41" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="506.24" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="507.06" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="507.88" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="508.71" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="509.53" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="510.35" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="511.17" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="512.00" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="512.82" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="513.64" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="514.47" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="515.29" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="516.11" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="516.93" y="174.95" width="0.77" height="0.05" fill="#107e80" />
+        <rect x="517.76" y="174.94" width="0.77" height="0.06" fill="#107e80" />
+        <rect x="518.58" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="519.40" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="520.23" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="521.05" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="521.87" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="522.69" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="523.52" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="524.34" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="525.16" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="525.99" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="526.81" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="527.63" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="528.45" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="529.28" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="530.10" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="530.92" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="532.57" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="533.39" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="534.21" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="535.04" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="535.86" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="536.68" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="537.51" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="538.33" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="539.15" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="539.97" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="540.80" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="541.62" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="542.44" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="543.27" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="544.09" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="544.91" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="545.74" y="174.87" width="0.77" height="0.14" fill="#107e80" />
+        <rect x="546.56" y="174.90" width="0.77" height="0.10" fill="#107e80" />
+        <rect x="548.20" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="549.03" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="549.85" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="550.67" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="551.50" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="552.32" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="553.14" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="553.96" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="554.79" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="555.61" y="174.97" width="0.77" height="0.03" fill="#107e80" />
+        <rect x="556.43" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="557.26" y="174.96" width="0.77" height="0.04" fill="#107e80" />
+        <rect x="558.08" y="174.98" width="0.77" height="0.02" fill="#107e80" />
+        <rect x="558.90" y="174.99" width="0.77" height="0.01" fill="#107e80" />
+        <rect x="560.55" y="174.95" width="0.77" height="0.05" fill="#107e80" />
+        <rect x="561.37" y="117.49" width="0.77" height="57.51" fill="#107e80" />
+        <rect x="562.19" y="83.06" width="0.77" height="91.94" fill="#107e80" />
+        <rect x="563.02" y="79.25" width="0.77" height="95.75" fill="#107e80" />
+        <rect x="563.84" y="83.12" width="0.77" height="91.88" fill="#107e80" />
+        <rect x="564.66" y="90.08" width="0.77" height="84.92" fill="#107e80" />
+        <rect x="565.48" y="71.76" width="0.77" height="103.24" fill="#107e80" />
+        <rect x="566.31" y="70.24" width="0.77" height="104.76" fill="#107e80" />
+        <rect x="567.13" y="75.12" width="0.77" height="99.88" fill="#107e80" />
+        <rect x="567.95" y="121.17" width="0.77" height="53.83" fill="#107e80" />
+        <rect x="568.78" y="157.84" width="0.77" height="17.16" fill="#107e80" />
+        <rect x="569.60" y="106.48" width="0.77" height="68.52" fill="#107e80" />
+        <rect x="570.42" y="85.91" width="0.77" height="89.09" fill="#107e80" />
+        <rect x="571.24" y="82.25" width="0.77" height="92.75" fill="#107e80" />
+        <rect x="572.07" y="69.21" width="0.77" height="105.79" fill="#107e80" />
+        <rect x="572.89" y="83.16" width="0.77" height="91.84" fill="#107e80" />
+        <rect x="573.71" y="84.67" width="0.77" height="90.33" fill="#107e80" />
+        <rect x="574.54" y="87.02" width="0.77" height="87.98" fill="#107e80" />
+        <rect x="575.36" y="71.06" width="0.77" height="103.94" fill="#107e80" />
+        <rect x="576.18" y="82.22" width="0.77" height="92.78" fill="#107e80" />
+        <rect x="577.00" y="86.75" width="0.77" height="88.25" fill="#107e80" />
+        <rect x="577.83" y="63.77" width="0.77" height="111.23" fill="#107e80" />
+        <rect x="578.65" y="83.93" width="0.77" height="91.07" fill="#107e80" />
+        <rect x="579.47" y="94.25" width="0.77" height="80.75" fill="#107e80" />
+        <rect x="580.30" y="82.29" width="0.77" height="92.71" fill="#107e80" />
+        <rect x="581.12" y="86.71" width="0.77" height="88.29" fill="#107e80" />
+        <rect x="581.94" y="88.26" width="0.77" height="86.74" fill="#107e80" />
+        <rect x="582.76" y="88.21" width="0.77" height="86.79" fill="#107e80" />
+        <rect x="583.59" y="70.58" width="0.77" height="104.42" fill="#107e80" />
+        <rect x="584.41" y="62.03" width="0.77" height="112.97" fill="#107e80" />
+        <rect x="585.23" y="74.12" width="0.77" height="100.88" fill="#107e80" />
+        <rect x="586.06" y="98.67" width="0.77" height="76.33" fill="#107e80" />
+        <rect x="586.88" y="76.17" width="0.77" height="98.83" fill="#107e80" />
+        <rect x="587.70" y="69.27" width="0.77" height="105.73" fill="#107e80" />
+        <rect x="588.52" y="87.39" width="0.77" height="87.61" fill="#107e80" />
+        <rect x="589.35" y="93.97" width="0.77" height="81.03" fill="#107e80" />
+        <rect x="590.17" y="106.56" width="0.77" height="68.44" fill="#107e80" />
+        <rect x="590.99" y="74.78" width="0.77" height="100.22" fill="#107e80" />
+        <rect x="591.82" y="151.64" width="0.77" height="23.36" fill="#107e80" />
+        <rect x="592.64" y="142.22" width="0.77" height="32.78" fill="#107e80" />
+        <rect x="593.46" y="148.65" width="0.77" height="26.36" fill="#107e80" />
+        <rect x="594.28" y="142.21" width="0.77" height="32.79" fill="#107e80" />
+        <rect x="595.11" y="72.64" width="0.77" height="102.36" fill="#107e80" />
+        <rect x="595.93" y="81.26" width="0.77" height="93.74" fill="#107e80" />
+        <rect x="596.75" y="104.71" width="0.77" height="70.29" fill="#107e80" />
+        <rect x="597.58" y="74.33" width="0.77" height="100.67" fill="#107e80" />
+        <rect x="598.40" y="88.17" width="0.77" height="86.83" fill="#107e80" />
+        <rect x="599.22" y="72.44" width="0.77" height="102.56" fill="#107e80" />
+        <rect x="600.04" y="74.52" width="0.77" height="100.48" fill="#107e80" />
+        <rect x="600.87" y="87.97" width="0.77" height="87.03" fill="#107e80" />
+        <rect x="601.69" y="100.14" width="0.77" height="74.86" fill="#107e80" />
+        <rect x="602.51" y="77.85" width="0.77" height="97.15" fill="#107e80" />
+        <rect x="603.34" y="99.66" width="0.77" height="75.34" fill="#107e80" />
+        <rect x="604.16" y="137.60" width="0.77" height="37.40" fill="#107e80" />
+        <rect x="604.98" y="122.00" width="0.77" height="53.00" fill="#107e80" />
+        <rect x="605.80" y="88.97" width="0.77" height="86.03" fill="#107e80" />
+        <rect x="606.63" y="84.81" width="0.77" height="90.19" fill="#107e80" />
+        <rect x="607.45" y="93.44" width="0.77" height="81.56" fill="#107e80" />
+        <rect x="608.27" y="75.24" width="0.77" height="99.76" fill="#107e80" />
+        <rect x="609.10" y="73.78" width="0.77" height="101.22" fill="#107e80" />
+        <rect x="609.92" y="86.75" width="0.77" height="88.25" fill="#107e80" />
+        <rect x="610.74" y="55.96" width="0.77" height="119.04" fill="#107e80" />
+        <rect x="611.56" y="72.52" width="0.77" height="102.48" fill="#107e80" />
+        <rect x="612.39" y="75.87" width="0.77" height="99.13" fill="#107e80" />
+        <rect x="613.21" y="78.93" width="0.77" height="96.07" fill="#107e80" />
+        <rect x="614.03" y="91.31" width="0.77" height="83.69" fill="#107e80" />
+        <rect x="614.86" y="75.19" width="0.77" height="99.81" fill="#107e80" />
+        <rect x="615.68" y="82.34" width="0.77" height="92.66" fill="#107e80" />
+        <rect x="616.50" y="60.82" width="0.77" height="114.18" fill="#107e80" />
+        <rect x="617.32" y="88.14" width="0.77" height="86.86" fill="#107e80" />
+        <rect x="618.15" y="84.35" width="0.77" height="90.65" fill="#107e80" />
+        <rect x="618.97" y="93.75" width="0.77" height="81.25" fill="#107e80" />
+        <rect x="619.79" y="76.36" width="0.77" height="98.64" fill="#107e80" />
+        <rect x="620.62" y="90.24" width="0.77" height="84.76" fill="#107e80" />
+        <rect x="621.44" y="92.67" width="0.77" height="82.33" fill="#107e80" />
+        <rect x="622.26" y="102.14" width="0.77" height="72.86" fill="#107e80" />
+        <rect x="623.09" y="79.67" width="0.77" height="95.33" fill="#107e80" />
+        <rect x="623.91" y="91.14" width="0.77" height="83.86" fill="#107e80" />
+        <rect x="624.73" y="72.96" width="0.77" height="102.04" fill="#107e80" />
+        <rect x="625.55" y="96.15" width="0.77" height="78.85" fill="#107e80" />
+        <rect x="626.38" y="99.37" width="0.77" height="75.63" fill="#107e80" />
+        <rect x="627.20" y="87.77" width="0.77" height="87.23" fill="#107e80" />
+        <rect x="628.02" y="109.01" width="0.77" height="65.99" fill="#107e80" />
+        <rect x="628.85" y="71.39" width="0.77" height="103.61" fill="#107e80" />
+        <rect x="629.67" y="78.69" width="0.77" height="96.31" fill="#107e80" />
+        <rect x="630.49" y="73.05" width="0.77" height="101.95" fill="#107e80" />
+        <rect x="631.31" y="79.07" width="0.77" height="95.93" fill="#107e80" />
+        <rect x="632.14" y="73.83" width="0.77" height="101.17" fill="#107e80" />
+        <rect x="632.96" y="90.98" width="0.77" height="84.02" fill="#107e80" />
+        <rect x="633.78" y="115.67" width="0.77" height="59.33" fill="#107e80" />
+        <rect x="634.61" y="69.34" width="0.77" height="105.66" fill="#107e80" />
+        <rect x="635.43" y="100.48" width="0.77" height="74.52" fill="#107e80" />
+        <rect x="636.25" y="84.44" width="0.77" height="90.56" fill="#107e80" />
+        <rect x="637.07" y="102.91" width="0.77" height="72.09" fill="#107e80" />
+        <rect x="637.90" y="70.31" width="0.77" height="104.69" fill="#107e80" />
+        <rect x="638.72" y="104.87" width="0.77" height="70.13" fill="#107e80" />
+        <rect x="639.54" y="138.50" width="0.77" height="36.49" fill="#107e80" />
+        <rect x="640.37" y="108.94" width="0.77" height="66.06" fill="#107e80" />
+        <rect x="641.19" y="159.60" width="0.77" height="15.40" fill="#107e80" />
+        <rect x="642.01" y="161.08" width="0.77" height="13.92" fill="#107e80" />
+        <rect x="642.83" y="137.74" width="0.77" height="37.26" fill="#107e80" />
+        <rect x="643.66" y="137.06" width="0.77" height="37.94" fill="#107e80" />
+        <rect x="644.48" y="70.90" width="0.77" height="104.10" fill="#107e80" />
+        <rect x="645.30" y="84.83" width="0.77" height="90.17" fill="#107e80" />
+        <rect x="646.13" y="104.39" width="0.77" height="70.61" fill="#107e80" />
+        <rect x="646.95" y="85.17" width="0.77" height="89.83" fill="#107e80" />
+        <rect x="647.77" y="96.86" width="0.77" height="78.14" fill="#107e80" />
+        <rect x="648.59" y="90.62" width="0.77" height="84.38" fill="#107e80" />
+        <rect x="649.42" y="70.12" width="0.77" height="104.88" fill="#107e80" />
+        <rect x="650.24" y="73.78" width="0.77" height="101.22" fill="#107e80" />
+        <rect x="651.06" y="82.06" width="0.77" height="92.94" fill="#107e80" />
+        <rect x="651.89" y="66.58" width="0.77" height="108.42" fill="#107e80" />
+        <rect x="652.71" y="73.57" width="0.77" height="101.43" fill="#107e80" />
+        <rect x="653.53" y="98.56" width="0.77" height="76.44" fill="#107e80" />
+        <rect x="654.35" y="102.66" width="0.77" height="72.34" fill="#107e80" />
+        <rect x="655.18" y="118.06" width="0.77" height="56.94" fill="#107e80" />
+      </svg>
+      <p>
+        This chart includes SYN-ACK packets. The separate review of frames 45668 to 1545359
+        found 1,066,071 SYN packets and 216,005 reverse SYN-ACK packets. The curve alone cannot
+        give a detection delay.
+      </p>
+    </section>
+    <section class="technical" id="compare" data-chapter="Verification  /  Independent checks">
+      <h2>Compare fields and incidents</h2>
+      <p class="lead">
+        TShark read the original files independently. The comparison streamed timestamps, both
+        lengths and supported Ethernet, VLAN, ARP, IPv4, ICMP, DNS, UDP and TCP fields. TCP
+        checks include raw sequence and ACK values, flags, window and length.
+      </p>
+      <table>
+        <tr>
+          <th>Group</th>
+          <th>Packets</th>
+          <th>Fields checked</th>
+          <th>Mismatches</th>
+        </tr>
+        <tr>
+          <td>Synthetic fixtures</td>
+          <td>1,270</td>
+          <td>27,652</td>
+          <td>0</td>
+        </tr>
+        <tr>
+          <td>University captures</td>
+          <td>3,677,637</td>
+          <td>78,250,701</td>
+          <td>0</td>
+        </tr>
+      </table>
+      <p>
+        The comparison counts all checked fields and keeps up to 100 differences per file. For
+        unsupported length-based 802.3/LLC frames, it checks only capture metadata. The
+        extraction tool was TShark 4.6.10 (v4.6.10-0-geac916f07299).
+      </p>
+      <h3>What makes an alert match?</h3>
+      <p>
+        The attack type, participants and time must fit the reference. A mismatch on a labeled
+        case counts as false. Each incident counts once for recall, even with multiple
+        supporting rules. A ratio with a zero denominator is stored as null.
+      </p>
+      <div class="ink">
+        <h3>Detection delay</h3>
+        <p>
+          Subtract the independently reviewed start time from the first correct alert’s capture
+          time. State any permitted timing margin separately.
+        </p>
+      </div>
+      <h3>How the reference set was built</h3>
+      <p>
+        Reviewers used original packet fields and timestamps. They separated ARP claims by
+        target, DNS answers by resolver and client, and the flood by victim and interval. The
+        scan review found two TCP bursts reaching 997 and 998 destination ports and a UDP
+        interval reaching 83.
+      </p>
+    </section>
+    <section class="technical" id="cost" data-chapter="Verification  /  Performance">
+      <h2>What did the analysis cost?</h2>
+      <p class="lead">
+        These recorded offline runs include file output and Python allocation tracing. RSS
+        measures memory in the process. The allocation peak covers traced Python memory.
+      </p>
+      <table>
+        <tr>
+          <th>Run</th>
+          <th>Packets</th>
+          <th>Seconds</th>
+          <th>Packets/s</th>
+          <th>Python peak</th>
+          <th>Peak RSS</th>
+        </tr>
+        <tr>
+          <td>Stress test</td>
+          <td>100,000</td>
+          <td>36.108</td>
+          <td>2,769.4</td>
+          <td>29.43 MiB</td>
+          <td>100.54 MiB</td>
+        </tr>
+        <tr>
+          <td>Largest file</td>
+          <td>549,214</td>
+          <td>109.177</td>
+          <td>5,030.5</td>
+          <td>7.09 MiB</td>
+          <td>42.48 MiB</td>
+        </tr>
+      </table>
+      <p>
+        The stress run used Python 3.13.13 on Windows 10 build 19045. The largest file by size
+        was DoS-slowloris-stu.pcap at 315,444,276 bytes. That benchmark covered the original
+        pipeline before HTTP-1.
+      </p>
+      <h3>State tables during the stress run</h3>
+      <table>
+        <tr>
+          <th>Table</th>
+          <th>Peak entries</th>
+          <th>Capacity</th>
+          <th>Evictions</th>
+        </tr>
+        <tr>
+          <td>Flows</td>
+          <td>20,000</td>
+          <td>20,000</td>
+          <td>80,000</td>
+        </tr>
+        <tr>
+          <td>Scan windows</td>
+          <td>1,024</td>
+          <td>1,024</td>
+          <td>98,976</td>
+        </tr>
+        <tr>
+          <td>SYN windows</td>
+          <td>1</td>
+          <td>1,024</td>
+          <td>0</td>
+        </tr>
+        <tr>
+          <td>Alert aggregation</td>
+          <td>1</td>
+          <td>1,024</td>
+          <td>0</td>
+        </tr>
+        <tr>
+          <td>ARP mappings</td>
+          <td>0</td>
+          <td>4,096</td>
+          <td>0</td>
+        </tr>
+        <tr>
+          <td>ARP requests</td>
+          <td>0</td>
+          <td>4,096</td>
+          <td>0</td>
+        </tr>
+        <tr>
+          <td>ARP conflicts</td>
+          <td>0</td>
+          <td>1,024</td>
+          <td>0</td>
+        </tr>
+        <tr>
+          <td>DNS transactions</td>
+          <td>0</td>
+          <td>10,000</td>
+          <td>0</td>
+        </tr>
+        <tr>
+          <td>Resolver MACs</td>
+          <td>0</td>
+          <td>4,096</td>
+          <td>0</td>
+        </tr>
+      </table>
+      <div class="tip">
+        <h3>Why evictions matter</h3>
+        <p>
+          The flow and scan tables reached their limits. An older entry may disappear before
+          the next related packet arrives. The peak alone hides this turnover.
+        </p>
+      </div>
+    </section>
+    <section class="technical" id="sources" data-chapter="Verification  /  Sources">
+      <h2>Reproduce the measurements</h2>
+      <p class="lead">Version 0.1.0 follows the 22-page Mini-NIDS course specification.</p>
+      <h3>From the repository root</h3>
+      <pre><b>PS&gt;</b> python -m tools.generate_fixtures --out outputs/fixtures-1
+<b>PS&gt;</b> python -m tools.evaluate_suite --manifest outputs/fixtures-1/manifest.json --out outputs/evaluation-1
+<b>PS&gt;</b> python -m tools.benchmark --generate-packets 100000 --out outputs/benchmark-1</pre>
+      <p>
+        Choose fresh folders. README.md includes the compare_tshark command and full course
+        replay. reports/VALIDATION.md records the checks and revisions. REQUIREMENTS.md maps
+        course tasks to code and tests.
+      </p>
+      <h3>Protocol and dataset references</h3>
+      <table>
+        <tr>
+          <th>Topic</th>
+          <th>Source</th>
+        </tr>
+        <tr>
+          <td>Local addressing and IP</td>
+          <td>RFC 826 for ARP, RFC 791 for IPv4 and RFC 792 for ICMP</td>
+        </tr>
+        <tr>
+          <td>Transport</td>
+          <td>RFC 768 for UDP and RFC 9293 for TCP</td>
+        </tr>
+        <tr>
+          <td>Application data</td>
+          <td>RFC 1035 for DNS and RFC 9112 for HTTP/1.1</td>
+        </tr>
+        <tr>
+          <td>Recording format</td>
+          <td>PCAP capture file format description</td>
+        </tr>
+        <tr>
+          <td>Course material</td>
+          <td>
+            Instructor files in DataSet/. See docs/DATASETS.md for provenance and Canadian
+            Institute for Cybersecurity links at the University of New Brunswick.
+          </td>
+        </tr>
+      </table>
+      <div class="tip">
+        <h3>Print this edition</h3>
+        <p>
+          Install the dashboard dependencies for the local font. Open docs/guide/index.html in
+          Chrome. Save as PDF with backgrounds on, margins off and no browser headers or
+          footers.
+        </p>
+      </div>
+    </section>
     <section id="end" class="dark" data-chapter="Project index">
       <h2>Trace a result back to its source</h2>
       <p class="lead">
-        Use these paths from the repository root. The engineering report keeps the detailed
-        tables and the history of earlier experiments.
+        Use these paths from the repository root. The files below connect the implementation to
+        the measurements in this report.
       </p>
       <div class="case">
         <small>Engine</small>
@@ -868,9 +3357,7 @@ DNS-1     DNS Spoofing</pre>
       </div>
       <div class="case">
         <small>Reports</small>
-        <p>
-          reports/Mini-NIDS-Engineering-Report.pdf<br />reports/Mini-NIDS-Hybrid-Comparison.pdf
-        </p>
+        <p>reports/Mini-NIDS-Final-Report.pdf<br />reports/Mini-NIDS-Hybrid-Comparison.pdf</p>
       </div>
       <img class="wave" src="../../dashboard/src/streams.svg" alt="" />
       <div class="between">

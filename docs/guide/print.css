@@ -427,3 +427,75 @@ img.shot[src$="wireshark-input.png"] {
   width: 87%;
   margin: auto;
 }
+
+/* The packet register needs one row per alert, with aligned numeric columns. */
+.technical {
+  font-size: 16.5px;
+}
+.technical h2 {
+  font-size: 39px;
+}
+.technical .lead {
+  font-size: 19px;
+  margin-bottom: 20px;
+}
+.technical td,
+.technical th {
+  padding: 8px 9px;
+}
+.technical td:first-child {
+  min-width: 90px;
+}
+.technical .steps {
+  margin: 14px 0;
+  font-weight: 800;
+  font-size: 19px;
+}
+section[id^="http"] td,
+#udp td {
+  min-width: auto;
+  font-size: 14px;
+  padding: 7px;
+}
+#udp td {
+  padding: 3px 6px;
+}
+#udp td:last-child {
+  color: #116e79;
+  font-weight: 700;
+}
+.trace {
+  background: #f3f6fc;
+  border-radius: 12px;
+  margin: 14px 0;
+  fill: #465c79;
+  font-size: 14px;
+}
+#map a {
+  padding-block: 8px;
+}
+section[id^="http"] td {
+  padding-block: 5.5px;
+}
+#udp td {
+  padding-block: 2px;
+}
+#cost td,
+#sources td {
+  padding-block: 5px;
+}
+#sources pre {
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+#sources .tip,
+#cost .tip {
+  padding-block: 12px;
+}
+#sources .lead {
+  font-size: 18px;
+}
+#sources h3 {
+  margin-top: 15px;
+}
