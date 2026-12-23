@@ -296,9 +296,7 @@ registerLiveRoutes(app, { root, python, runsPath, active, save });
 
 // Keep the full project guide separate from reports for individual captures.
 app.get("/api/project-report", (_req, res) => {
-  const guide = path.join(root, "reports", "Mini-NIDS-Visual-Report.pdf");
-  const engineering = path.join(root, "reports", "Mini-NIDS-Engineering-Report.pdf");
-  res.download(existsSync(guide) ? guide : engineering);
+  res.download(path.join(root, "reports", "Mini-NIDS-Final-Report.pdf"));
 });
 
 app.use("/api", (_req, res) =>
