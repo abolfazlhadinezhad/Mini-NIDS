@@ -2,7 +2,9 @@
 
 **A small network intrusion detector with a local dashboard.** Mini-NIDS reads recorded network traffic or monitors an adapter you are allowed to use. It shows which packets triggered a warning and saves evidence you can inspect later. It does not block connections.
 
-[Illustrated report · 18 pages](reports/Mini-NIDS-Visual-Report.pdf) · [Engineering report](reports/Mini-NIDS-Engineering-Report.pdf) · [Results and review tables](reports/Mini-NIDS-Hybrid-Comparison.pdf) · [Persian slides](reports/Mini-NIDS-Visual-Presentation-FA.pdf)
+[Final report · 38 pages](reports/Mini-NIDS-Final-Report.pdf) · [Results and review tables](reports/Mini-NIDS-Hybrid-Comparison.pdf) · [Persian slides](reports/Mini-NIDS-Visual-Presentation-FA.pdf)
+
+The final report combines the illustrated walkthrough and engineering results. Start on page 8 for the demo, page 17 for the course results or pages 26–28 for all 60 packet review records.
 
 ![Mini-NIDS dashboard showing traffic and detection results](docs/images/guide/overview.png)
 
@@ -39,7 +41,7 @@ A DNS query asks for the address of a name. Suppose a client receives two differ
 1. Open **Overview** for the DNS sample. It has **19 packets and 3 alerts**.
 2. Open **Alert explorer**. Filter by `DNS-2` and inspect the evidence. Clear the filter to compare the other rules.
 3. Match replies to the query using the transaction ID, name and endpoints. Compare the times and answer records. Several rules can describe a single exchange, so three alerts need not mean three attacks.
-4. Choose **Export PDF** to save the matching alerts across all result pages. The project report in the sidebar explains the entire system.
+4. Choose **Export PDF** to save the matching alerts across all result pages. Choose **Final report** in the sidebar to download the complete project report.
 
 ![Alert explorer with evidence filters](docs/images/guide/alerts.png)
 
@@ -175,6 +177,6 @@ The engine counts IPv4 fragments without reassembling them. It does not decode I
 | [Tests](tests/) and [evaluation tools](tools/) | [Validation](reports/VALIDATION.md) · [Data preparation](docs/DATASETS.md) · [Course findings](reports/COURSE_DATASET.md) |
 | [DNS changes](reports/COURSE_DNS_COMPARISON.md) and [Slowloris](reports/COURSE_SLOWLORIS.md) | [First model](reports/COURSE_ANOMALY.md) · [Hybrid comparison](reports/COURSE_HYBRID.md) · [Review records](reports/evidence/course-alert-review.json) |
 | [Requirements](REQUIREMENTS.md) and [plan](PROJECT_PLAN.md) | [Implementation status](IMPLEMENTATION_STATUS.md) · [Git workflow](GIT_WORKFLOW.md) |
-| [Visual report source](docs/guide/index.html) and [print styles](docs/guide/print.css) | [Engineering report source](docs/REPORT.md) |
+| [Final report source](docs/guide/index.html) and [print styles](docs/guide/print.css) | [Final PDF](reports/Mini-NIDS-Final-Report.pdf) |
 
 To print the illustrated report again, install the dashboard dependencies for the local font, open `docs/guide/index.html` in Chrome and choose **Save as PDF**. Enable background graphics, use no margins and turn off browser headers and footers. The screenshots document the recorded examples and stay fixed when you analyze a new file.
