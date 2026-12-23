@@ -60,11 +60,21 @@ export async function listAnomalies(directory, page, search, hybrid = false) {
   const offset = (page - 1) * limit;
   const items = [];
   let total = 0;
-  const file = hybrid && stats.anomaly.decisions ? "hybrid.csv" : "anomalies.csv";
+  // Older runs have scores but no hybrid decisions. Read their original file.
+  const file =
+    hybrid && stats.anomaly.decisions ? "hybrid.csv" : "anomalies.csv";
   for await (const row of csvRows(path.join(directory, file))) {
-    if (search && ![row.src, row.dst, row.protocol, row.rules ?? "", row.decision ?? ""].some(
-      (field) => field.toLowerCase().includes(search),
-    )) continue;
+    if (
+      search &&
+      ![
+        row.src,
+        row.dst,
+        row.protocol,
+        row.rules ?? "",
+        row.decision ?? "",
+      ].some((field) => field.toLowerCase().includes(search))
+    )
+      continue;
     if (total >= offset && items.length < limit) items.push(row);
     total++;
   }

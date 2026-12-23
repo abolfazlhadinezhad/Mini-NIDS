@@ -23,6 +23,8 @@ class Engine:
         self.windows = Windows(self.anomaly.evaluate if self.anomaly else on_window)
         self.packet_rules = set()
 
+        # A rule can emit more than once. Keep one ID per packet for the
+        # hybrid window, while the alert sink keeps the full evidence.
         def record_alert(alert, timestamp_ns):
             self.packet_rules.add(alert["rule_id"])
             if on_alert:
@@ -64,28 +66,39 @@ class Engine:
         self.watermark_ns = max(record.timestamp_ns, self.watermark_ns or record.timestamp_ns)
         now = self.watermark_ns / 1e9
         self.alerts.now = now
+
+        # Expire old state on capture time, even when replay runs faster
+        # than the original network session.
         if self.last_cleanup is None or now - self.last_cleanup >= 1:
             for table in self.tables.values():
                 table.expire(now)
             self.last_cleanup = now
+
         packet = parse_packet(record)
         self.packet_rules.clear()
         self.stats.observe(packet, self.watermark_ns)
         window = self.windows.observe(packet)
+
+        # Statistics include damaged packets. Only usable packets should
+        # change learned addresses, connections and detection state.
         if not packet.malformed:
             event = self.flows.update(packet, now)
             previous, requested = self.arps.observe(packet, now)
             if packet.arp:
                 self.dns_rule.observe_arp(packet, now, previous, requested)
             tx = self.dns.observe(packet, now)
+
             self.arp_rule.process(packet, now, previous, requested)
             observation = None
             if packet.arp:
                 observation = self.arp_history.observe(packet, now, "ARP-1" in self.packet_rules)
+
             self.scan_rule.process(packet, now, event)
             self.syn_rule.process(packet, now, event)
             incomplete_http = self.slowloris_rule.process(packet, now, event)
             dns_changed = self.dns_rule.process(packet, now, tx)
+
+            # Collect evidence after all rules have seen this packet.
             if window:
                 window.enrich(event, observation, incomplete_http, dns_changed, self.packet_rules)
             if packet.dns:
@@ -99,6 +112,8 @@ class Engine:
         for table in self.tables.values():
             table.close()
         summary = self.stats.summary()
+
+        # Score the final partial window before reporting the totals.
         self.windows.flush()
         if self.anomaly:
             summary["anomaly"] = self.anomaly.summary(self.windows)
