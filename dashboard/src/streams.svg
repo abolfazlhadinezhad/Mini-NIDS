@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="650" height="160" viewBox="0 0 650 160">
+  <defs>
+    <linearGradient id="t">
+      <stop stop-color="#657dff" stop-opacity="0"/>
+      <stop offset=".46" stop-color="#829aff"/>
+      <stop offset="1" stop-color="#4fefcc"/>
+    </linearGradient>
+    <path id="a" d="M0 128 C180 180 190 -86 347 55 S550 162 666 -40"/>
+    <path id="b" d="M0 50 C220 208 310 -50 441 45 S560 173 667 115"/>
+    <g id="band">
+      <use href="#a"/><use href="#a" y="5"/><use href="#a" y="10"/><use href="#a" y="15"/>
+    </g>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="1" fill="#87a0cf" opacity=".3"/></pattern>
+  </defs>
+  <rect x="128" width="530" height="160" fill="url(#dots)"/>
+  <g stroke="url(#t)" fill="none" stroke-width="1.2">
+    <use href="#band" opacity=".9"/><use href="#band" y="20" opacity=".55"/>
+    <use href="#band" y="40" opacity=".38"/><use href="#band" y="60" opacity=".18"/>
+    <use href="#b" stroke-dasharray="4 4"/><use href="#b" y="9" opacity=".6"/>
+  </g>
+  <g fill="#66ffdc" stroke="#102443" stroke-width="3">
+    <circle cx="347" cy="55" r="6"/><circle cx="441" cy="45" r="5"/>
+    <circle cx="347" cy="95" r="4" fill="#ffb571"/>
+  </g>
+</svg>

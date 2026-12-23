@@ -40,6 +40,7 @@ export function OverviewPanels({ overview }: { overview: Overview }) {
   const { stats } = overview;
   const count = total(stats.alerts_emitted);
   const protocolOrder = ["tcp", "udp", "arp", "icmp", "dns", "ip", "ethernet"];
+  // Counts overlap across layers. Each bar uses the full packet count as its base.
   const protocols = Object.entries(stats.protocol_hierarchy_counts)
     .filter(([key]) => !["ethernet", "ip"].includes(key))
     .sort(([a], [b]) => protocolOrder.indexOf(a) - protocolOrder.indexOf(b));
@@ -150,7 +151,7 @@ export function OverviewPanels({ overview }: { overview: Overview }) {
                 <Area
                   type="linear"
                   dataKey="packets"
-                  stroke="#247d85"
+                  stroke="#126d86"
                   strokeWidth={2}
                   fill="url(#packetFill)"
                   isAnimationActive={false}
@@ -188,11 +189,11 @@ export function OverviewPanels({ overview }: { overview: Overview }) {
                       style={{
                         width: `${stats.packets ? (value / stats.packets) * 100 : 0}%`,
                         background: [
-                          "#287e85",
-                          "#537ca1",
-                          "#be9856",
-                          "#7d9da0",
-                          "#8b7da9",
+                          "#0b8183",
+                          "#5266db",
+                          "#d68644",
+                          "#537497",
+                          "#8864bd",
                         ][index % 5],
                       }}
                     />

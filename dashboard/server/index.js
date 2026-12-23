@@ -294,6 +294,13 @@ app.get("/api/evaluation/slowloris", async (_req, res) => {
 
 registerLiveRoutes(app, { root, python, runsPath, active, save });
 
+// Keep the full project guide separate from reports for individual captures.
+app.get("/api/project-report", (_req, res) => {
+  const guide = path.join(root, "reports", "Mini-NIDS-Visual-Report.pdf");
+  const engineering = path.join(root, "reports", "Mini-NIDS-Engineering-Report.pdf");
+  res.download(existsSync(guide) ? guide : engineering);
+});
+
 app.use("/api", (_req, res) =>
   res.status(404).json({ error: "API route not found." }),
 );

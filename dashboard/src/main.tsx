@@ -36,7 +36,9 @@ import { AlertEvidence } from "./AlertEvidence";
 import { CourseEvaluation } from "./CourseEvaluation";
 import { LiveMonitor } from "./LiveMonitor";
 import { AnomalyDetection } from "./AnomalyDetection";
+import "@fontsource-variable/manrope";
 import "./style.css";
+import "./visual.css";
 
 function App() {
   const [runs, setRuns] = useState<Run[]>([]);
@@ -234,6 +236,9 @@ function App() {
             <Plus size={16} className="nav-end" />
           </button>
         </nav>
+        <a className="guide-link" href="/api/project-report" download>
+          <ArrowDownToLine size={17} /> Project report
+        </a>
         <div className="sidebar-footer">
           <div className="engine-status">
             <span className="status-dot" />
@@ -289,8 +294,7 @@ function App() {
               <div>
                 <h1>Network overview</h1>
                 <p>
-                  Inspect recorded network traffic and investigate security
-                  alerts.
+                  Explore traffic, compare protocols and inspect rule evidence.
                 </p>
               </div>
               <button
