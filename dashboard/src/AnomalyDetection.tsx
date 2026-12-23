@@ -4,6 +4,7 @@ import {
 } from "lucide-react";
 import { api, bytesLabel, fmt, percent, utc, type Run } from "./shared";
 import { Modal } from "./Modal";
+import { PacketReview, type Review } from "./PacketReview";
 import "./anomaly.css";
 
 type Incident = {
@@ -47,6 +48,7 @@ type Metrics = {
   precision_upper_bound: number | null;
 };
 type Comparison = {
+  review?: Review;
   incidents: Incident[];
   overall: Coverage & { recovered: number; old_rules_v2: number; arp_recovered: number };
   by_attack: Record<string, Coverage>;
@@ -95,7 +97,7 @@ function PrecisionPanel({ data }: { data: Comparison }) {
     <section className="panel precision-panel" aria-label="Rule precision comparison">
       <div className="panel-heading">
         <div>
-          <h2>False alerts · {baseline.false_alerts} → {current.false_alerts}</h2>
+          <h2>Original reference labels · {baseline.false_alerts} → {current.false_alerts} false alerts</h2>
           <p>Same seven captures and reviewed labels. Only the UDP scan and SYN flood rules changed.</p>
         </div>
         <strong className="retained-count">{current.true_positive_intervals} / {current.reference_intervals} incidents detected</strong>
@@ -121,7 +123,7 @@ function PrecisionPanel({ data }: { data: Comparison }) {
       <div className="forest-findings">
         <div>
           <strong>Reviewed precision · {percent(baseline.precision_reviewed)} → {percent(current.precision_reviewed)}</strong>
-          <p>Including {current.unreviewed_alerts} unresolved alerts, overall precision could range from{" "}
+          <p>The original labels omit {current.unreviewed_alerts} alerts. Full precision under those labels ranges from{" "}
             {percent(current.precision_lower_bound)} to {percent(current.precision_upper_bound)}.</p>
         </div>
         <div>
@@ -447,6 +449,8 @@ export function AnomalyDetection({ runs, selected, selectRun }: {
         )}
       </section>
       {error && <div className="error-message" role="alert">{error}</div>}
+      {comparison?.review && <PacketReview review={comparison.review} />}
+      {comparison && !comparison.review && <p role="alert">Restart the local API to load packet evidence.</p>}
       {comparison ? <><PrecisionPanel data={comparison} /><ComparisonPanel data={comparison} /></>
         : !error && <p role="status">Loading comparison…</p>}
       <section className="panel" id="flagged-windows">

@@ -10,6 +10,31 @@
 .forest .panel {
   overflow: hidden;
 }
+.review-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 19px;
+}
+.review-tabs button {
+  padding: 9px 12px;
+  color: var(--ink);
+  font-size: 13px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: white;
+}
+.review-tabs button[aria-pressed=true] {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: white;
+}
+.review-tabs strong { margin-right: 5px; }
+.review-evidence { font-size: 14px; line-height: 1.6; }
+.review-evidence p { margin: 12px 0; }
+.packet-review .supported { color: #176d61; }
+.packet-review .likely_false { color: #83501d; }
+.packet-review .scan_like { color: #844036; }
 .precision-bars {
   display: grid;
   gap: 12px;
