@@ -1,0 +1,903 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Mini-NIDS | From packet to evidence</title>
+    <link rel="stylesheet" href="print.css" />
+  </head>
+  <body>
+    <section id="cover" class="dark" data-chapter="Network security project">
+      <h1>Mini-NIDS</h1>
+      <p class="lead">From packet to evidence</p>
+      <img class="wave" src="../../dashboard/src/streams.svg" alt="" />
+      <div class="numbers">
+        <div><strong>3,677,637</strong><small>Packets analyzed</small></div>
+        <div><strong>7</strong><small>Course captures</small></div>
+        <div><strong>27 / 27</strong><small>Reviewed incidents found</small></div>
+      </div>
+      <p class="coverline">
+        A visual guide to building, running and evaluating a network intrusion detection
+        system.
+      </p>
+    </section>
+    <section id="map" data-chapter="Reading guide">
+      <h2>What did the network do?</h2>
+      <p class="lead">
+        A packet records one small event. Mini-NIDS connects those events so a reviewer can see
+        what happened, when it happened and which evidence supports an alert.
+      </p>
+      <div class="ink">
+        <h3>The result in plain English</h3>
+        <p>
+          The rules found all 27 incidents in the reviewed set. A later check of 60 alerts
+          outside that set found 18 likely false alarms. Finding every known incident still
+          leaves room for mistakes.
+        </p>
+      </div>
+      <h3>Choose a starting point</h3>
+      <a href="#path"><b>03</b> Inside the engine <span>Data flow and packet fields</span></a>
+      <a href="#start"><b>05</b> Run a small example <span>Terminal and dashboard</span></a>
+      <a href="#dns"><b>07</b> Follow a DNS alert <span>Evidence and detection rules</span></a>
+      <a href="#model"
+        ><b>09</b> Understand the model <span>Scores and hybrid decisions</span></a
+      >
+      <a href="#data"
+        ><b>10</b> Read the results <span>Seven captures and rule changes</span></a
+      >
+      <a href="#review"><b>12</b> Check the evidence <span>All 60 outstanding alerts</span></a>
+      <a href="#live"
+        ><b>14</b> Monitor a local adapter <span>Live view and saved files</span></a
+      >
+      <a href="#verify"
+        ><b>16</b> Verify the project <span>Tests, limits and further work</span></a
+      >
+      <div class="tip">
+        <b>For a short demonstration</b>
+        <p>
+          Start on page 5. Show the three DNS alerts, inspect one response and finish with the
+          review on page 12.
+        </p>
+      </div>
+    </section>
+    <section id="path" data-chapter="System design">
+      <h2>One engine, two inputs</h2>
+      <p class="lead">
+        A saved file and a live session both feed the same Python analyzer. The web server
+        starts the work and reads the saved results.
+      </p>
+      <div id="pipeline">
+        <svg viewBox="0 0 688 458" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker
+              id="arrow"
+              markerWidth="7"
+              markerHeight="7"
+              refX="6"
+              refY="3"
+              orient="auto"
+            >
+              <path d="M0 0 L6 3 L0 6Z" fill="#76e7d2" />
+            </marker>
+          </defs>
+          <g stroke="#76e7d2" stroke-width="2" fill="none" marker-end="url(#arrow)">
+            <path d="M181 83V100H344V127" />
+            <path d="M507 83V100H344V127" />
+            <path d="M344 201V229H181V254" />
+            <path d="M344 201V229H507V254" />
+            <path d="M181 326V347H344V371" />
+            <path d="M507 326V347H344V371" />
+          </g>
+          <g fill="#203d60">
+            <rect x="44" y="16" width="274" height="67" rx="10" />
+            <rect x="370" y="16" width="274" height="67" rx="10" />
+            <rect x="44" y="254" width="274" height="72" rx="10" />
+            <rect x="370" y="254" width="274" height="72" rx="10" />
+          </g>
+          <rect x="126" y="127" width="436" height="74" rx="10" fill="#146866" />
+          <rect x="126" y="371" width="436" height="71" rx="10" fill="#344c99" />
+          <g fill="white" text-anchor="middle" font-weight="800" font-size="18">
+            <text x="181" y="44">Saved capture</text>
+            <text x="507" y="44">Local adapter</text>
+            <text x="344" y="157">Decode each Ethernet frame</text>
+            <text x="181" y="284">Detection rules</text>
+            <text x="507" y="284">Isolation Forest</text>
+            <text x="344" y="400">Combine and save evidence</text>
+          </g>
+          <g fill="#dbeaf8" text-anchor="middle" font-size="15">
+            <text x="181" y="66">Classic PCAP or converted copy</text>
+            <text x="507" y="66">Live stream from dumpcap</text>
+            <text x="344" y="182">Update flows, address history and DNS queries</text>
+            <text x="181" y="308">Explain a suspicious event</text>
+            <text x="507" y="308">Score 30-second windows</text>
+            <text x="344" y="423">CSV and JSON files feed the dashboard</text>
+          </g>
+        </svg>
+      </div>
+      <div class="grid">
+        <div>
+          <h3>Python</h3>
+          <p>
+            The analyzer reads one record at a time. It keeps recent connections in tables with
+            size and time limits. Old entries expire so memory use stays bounded.
+          </p>
+        </div>
+        <div>
+          <h3>Node.js and React</h3>
+          <p>
+            Express handles uploads, filters results and creates PDFs. React displays charts
+            and opens the evidence behind each decision.
+          </p>
+        </div>
+      </div>
+      <div class="tip">
+        Mini-NIDS observes traffic. It does not block connections or change network settings.
+      </div>
+    </section>
+    <section data-chapter="Packet anatomy">
+      <h2>Reading a packet in layers</h2>
+      <p class="lead">
+        A DNS reply travels inside a UDP datagram. The datagram travels inside an IP packet,
+        which sits inside an Ethernet frame.
+      </p>
+      <div class="ink">
+        <small>Example • An IPv4 DNS reply</small>
+        <div style="padding: 18px; background: #233e67; border-radius: 12px; margin: 15px 0">
+          Ethernet &nbsp; / &nbsp; Which device sent the frame?
+          <div
+            style="padding: 18px; background: #3c519f; border-radius: 10px; margin-top: 12px"
+          >
+            IPv4 &nbsp; / &nbsp; Which address sent the packet?
+            <div
+              style="padding: 18px; background: #106c77; border-radius: 10px; margin-top: 12px"
+            >
+              UDP &nbsp; / &nbsp; Which ports carried the message?
+              <div
+                style="
+                  padding: 18px;
+                  background: #9fefda;
+                  color: #0c3544;
+                  border-radius: 8px;
+                  margin-top: 12px;
+                "
+              >
+                <b>DNS</b> &nbsp; / &nbsp; Which answer came back?
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <h3>Why keep earlier packets?</h3>
+      <p>
+        Saving the query lets us compare two replies for the same transaction. The ID,
+        question, resolver, client and ports help match them.
+      </p>
+      <div class="case">
+        <b>ARP</b>
+        <p>
+          Links a local IP address to a device address. A stable history helps reveal
+          conflicting claims.
+        </p>
+      </div>
+      <div class="case">
+        <b>TCP</b>
+        <p>Tracks a connection from its opening handshake to completion, reset or timeout.</p>
+      </div>
+      <div class="case">
+        <b>ICMP</b>
+        <p>
+          Can report a closed UDP port. The quoted packet helps tie the error to the original
+          message.
+        </p>
+      </div>
+      <div class="tip">
+        The parser checks lengths before reading fields. A short capture may show a response
+        header while hiding the full answer.
+      </div>
+    </section>
+    <section id="start" data-chapter="Hands-on walkthrough">
+      <h2>Start with 19 packets</h2>
+      <p class="lead">
+        The repository includes a tiny DNS capture. Use it to check the installation before
+        working with the much larger course files.
+      </p>
+      <h3>Run the sample in PowerShell</h3>
+      <p>
+        Open the repository root with Python 3.11 or newer. The offline analyzer uses the
+        Python standard library. Choose a new output folder each time.
+      </p>
+      <div id="terminal">
+        <pre><small>PowerShell   /   Mini-NIDS   /   sample run</small><b>PS&gt;</b> python -m mininids --pcap dashboard/sample/dns.pcap --out outputs/demo
+<span>Analyzed 19 packets; 3 alerts; outputs: outputs&#92;demo</span>
+
+<b>PS&gt;</b> Import-Csv outputs/demo/alerts.csv | Select-Object rule_id,attack
+
+<i>rule_id   attack</i>
+DNS-2     DNS Spoofing
+DNS-3     DNS Spoofing
+DNS-1     DNS Spoofing</pre>
+      </div>
+      <figcaption>
+        Terminal transcript • The output path is shortened for this guide.
+      </figcaption>
+      <h3>Open the dashboard</h3>
+      <p>
+        Install Node.js 22.12 or newer. Run the following commands from the same project root.
+        Keep the server running while you use the dashboard.
+      </p>
+      <pre><b>PS&gt;</b> npm --prefix dashboard ci
+<b>PS&gt;</b> npm --prefix dashboard run build
+<b>PS&gt;</b> npm --prefix dashboard start</pre>
+      <div class="tip">
+        <b>Open http://127.0.0.1:4317</b>
+        <p>
+          Select <b>dns.pcap · Synthetic example</b>. The default port can change when
+          MININIDS_PORT is set. The example works without the instructor’s files.
+        </p>
+      </div>
+    </section>
+    <section data-chapter="Dashboard tour">
+      <h2>Read the traffic first</h2>
+      <p class="lead">
+        The overview shows the selected capture. Here the larger DNS course file is open, so
+        the numbers differ from the small terminal example.
+      </p>
+      <figure>
+        <img class="shot" src="../images/guide/overview.png" />
+        <figcaption>Network overview • DNSspoofing-stu.pcap • 593,288 packets</figcaption>
+      </figure>
+      <div class="grid">
+        <div>
+          <h3>Where is the spike?</h3>
+          <p>
+            The tallest peak appears near the start. The chart groups packets into 39-second
+            intervals. A busy interval is a place to investigate, not proof of an attack.
+          </p>
+        </div>
+        <div>
+          <h3>Which number matters?</h3>
+          <p>
+            The rules emitted 275 alerts. The model flagged 481 time windows. Several alerts
+            can occur in the same window, so adding the two counts would be misleading.
+          </p>
+        </div>
+      </div>
+      <div class="tip">
+        A DNS packet can also count as UDP. The protocol bars overlap because each layer
+        answers a different question.
+      </div>
+    </section>
+    <section id="dns" data-chapter="Case study  /  DNS">
+      <h2>Three alerts, one question</h2>
+      <p class="lead">
+        Return to the small sample. In Alert explorer, select DNS-1. Open the arrow on the
+        remaining row to inspect the two answers.
+      </p>
+      <figure>
+        <img class="shot" src="../images/guide/alerts.png" />
+        <figcaption>Filtered sample • One of three alerts matches DNS-1.</figcaption>
+      </figure>
+      <div class="split">
+        <div>
+          <h3>10 ms after the query</h3>
+          <p>
+            The first reply gives <code>198.51.100.99</code>. Its device address differs from
+            both the expected next hop and the learned reply path. DNS-2 and DNS-3 fire.
+          </p>
+          <h3>100 ms after the query</h3>
+          <p>
+            A second reply gives <code>203.0.113.5</code> for the same transaction. DNS-1
+            records the conflict.
+          </p>
+        </div>
+        <img class="shot" src="../images/guide/detail.png" />
+      </div>
+      <div class="tip">
+        <b>What can we conclude?</b>
+        <p>
+          The replies disagree. The evidence explains why the detector raised three alerts. A
+          reviewer still needs a trusted source to decide which answer is correct.
+        </p>
+      </div>
+    </section>
+    <section data-chapter="Detection rules">
+      <h2>Five patterns to recognize</h2>
+      <p class="lead">
+        Each rule asks a specific question. The default thresholds below are starting points
+        for the course captures.
+      </p>
+      <div class="case">
+        <b>ARP<br />1 / 2</b>
+        <p>
+          <strong>Did a device challenge a stable mapping?</strong><br />Three unsolicited
+          conflicting replies in ten seconds can trigger ARP-1. ARP-2 watches a single target
+          over 60 seconds and keeps older mappings. A legitimate failover can change a mapping.
+        </p>
+      </div>
+      <div class="case">
+        <b>DNS<br />1 / 2 / 3</b>
+        <p>
+          <strong>Did an answer or its route change?</strong><br />Compare replies for the same
+          query. Check the local device address against address history and earlier replies.
+          Routing changes can also affect the path.
+        </p>
+      </div>
+      <div class="case">
+        <b>Port scan</b>
+        <p>
+          <strong>Did one source contact many services?</strong><br />The default is 20
+          distinct destination ports in ten seconds. The detector checks TCP handshakes and UDP
+          refusal messages. Service discovery can also reach many ports.
+        </p>
+      </div>
+      <div class="case">
+        <b>SYN-1</b>
+        <p>
+          <strong>Are many connections left unfinished?</strong><br />Look for at least 100
+          attempts per second with at least 80% incomplete. Across many closed ports, check the
+          rate again after accounting for verified refusals.
+        </p>
+      </div>
+      <div class="case">
+        <b>HTTP-1</b>
+        <p>
+          <strong>Are slow requests holding connections open?</strong><br />Look for at least
+          eight concurrent incomplete HTTP headers. Each must last at least 20 seconds and gain
+          new bytes at least twice. Repeated copies of the same bytes do not count.
+        </p>
+      </div>
+      <div class="ink">
+        <small>Reading the evidence</small>
+        <p>
+          Rule IDs explain what the engine observed. Look at the timing, direction and replies
+          before deciding what happened.
+        </p>
+      </div>
+    </section>
+    <section id="model" data-chapter="Hybrid detection">
+      <h2>How the model helps</h2>
+      <p class="lead">
+        Rules recognize known patterns. Isolation Forest asks how unusual a group of packets
+        looks compared with normal traffic.
+      </p>
+      <div class="ink">
+        <small>One window of traffic</small>
+        <h3 style="margin-top: 12px">
+          30 seconds &nbsp; → &nbsp; 19 features &nbsp; → &nbsp; 1 score
+        </h3>
+        <p>
+          The engine groups traffic by direction, endpoints, protocol and VLAN. It measures
+          packet sizes, port counts, timing, connection progress and address changes.
+        </p>
+      </div>
+      <h3>How the forest learned normal behavior</h3>
+      <p>
+        Training used the first 70% of the time span in benign1. The next period helped set the
+        score cutoffs. The 100 trees split groups of observations. Rare combinations usually
+        separate in fewer steps and receive higher scores.
+      </p>
+      <div style="display: flex; color: white; margin-top: 24px; font-weight: 750">
+        <div style="background: #0e7678; width: 70%; padding: 17px">
+          10,474 training windows
+        </div>
+        <div style="background: #485fba; flex: 1; padding: 17px">4,395 calibration</div>
+      </div>
+      <figcaption>Time split • Both periods come from the same capture.</figcaption>
+      <h3>What happens when the two methods disagree?</h3>
+      <table>
+        <tr>
+          <th>Rule</th>
+          <th>Model</th>
+          <th>Action</th>
+          <th>Windows</th>
+        </tr>
+        <tr>
+          <td>Yes</td>
+          <td>No</td>
+          <td>Keep the rule evidence</td>
+          <td>86</td>
+        </tr>
+        <tr>
+          <td>Yes</td>
+          <td>Yes</td>
+          <td>Show both signals together</td>
+          <td>53</td>
+        </tr>
+        <tr>
+          <td>No</td>
+          <td>Yes</td>
+          <td>Send to review without an attack label</td>
+          <td>1,293</td>
+        </tr>
+      </table>
+      <div class="tip">
+        The current model flagged 1,346 of 110,030 windows. Model flags are leads for a
+        reviewer. They do not identify the attack type.
+      </div>
+    </section>
+    <section id="data" data-chapter="Course evaluation">
+      <h2>Seven captures, different roles</h2>
+      <p class="lead">
+        The input files include normal traffic and several attack scenarios. A filename
+        describes the exercise. It cannot label every packet inside.
+      </p>
+      <div id="bars">
+        <div class="between"><b>Packets per capture</b><small>3,677,637 total</small></div>
+        <div class="row">
+          SYN flood
+          <div class="track"><i style="width: 100%"></i></div>
+          <b>1,545,418</b>
+        </div>
+        <div class="row">
+          DNS
+          <div class="track"><i style="width: 38.39%"></i></div>
+          <b>593,288</b>
+        </div>
+        <div class="row">
+          Port scan
+          <div class="track"><i style="width: 37.77%"></i></div>
+          <b>583,766</b>
+        </div>
+        <div class="row">
+          Slowloris
+          <div class="track"><i style="width: 35.54%"></i></div>
+          <b>549,214</b>
+        </div>
+        <div class="row">
+          ARP
+          <div class="track"><i style="width: 12.48%"></i></div>
+          <b>192,845</b>
+        </div>
+        <div class="row">
+          Benign 1
+          <div class="track"><i style="width: 7.1%"></i></div>
+          <b>109,689</b>
+        </div>
+        <div class="row">
+          Benign 2
+          <div class="track"><i style="width: 6.69%"></i></div>
+          <b>103,417</b>
+        </div>
+      </div>
+      <table>
+        <tr>
+          <th>Capture</th>
+          <th>Rule alerts</th>
+          <th>Windows scored</th>
+          <th>Model flags</th>
+        </tr>
+        <tr>
+          <td>SYN flood</td>
+          <td>12</td>
+          <td>6,405</td>
+          <td>12</td>
+        </tr>
+        <tr>
+          <td>DNS</td>
+          <td>275</td>
+          <td>25,738</td>
+          <td>481</td>
+        </tr>
+        <tr>
+          <td>Port scan</td>
+          <td>20</td>
+          <td>15,700</td>
+          <td>331</td>
+        </tr>
+        <tr>
+          <td>Slowloris</td>
+          <td>34</td>
+          <td>25,666</td>
+          <td>472</td>
+        </tr>
+        <tr>
+          <td>ARP</td>
+          <td>2</td>
+          <td>6,899</td>
+          <td>41</td>
+        </tr>
+        <tr>
+          <td>Benign 1</td>
+          <td>0</td>
+          <td>14,869</td>
+          <td>5</td>
+        </tr>
+        <tr>
+          <td>Benign 2</td>
+          <td>0</td>
+          <td>14,753</td>
+          <td>4</td>
+        </tr>
+        <tr>
+          <td>All files</td>
+          <td>343</td>
+          <td>110,030</td>
+          <td>1,346</td>
+        </tr>
+      </table>
+      <p>
+        The course runner checks file formats, prepares copies when needed and verifies the
+        original file hashes. The rules raised no alerts on the two benign captures. The model
+        still marked nine windows for review.
+      </p>
+    </section>
+    <section data-chapter="Course evaluation">
+      <h2>Which changes made a difference?</h2>
+      <p class="lead">
+        A longer ARP history recovered the four missed incidents. The model also improved, but
+        every reviewed incident it overlapped was already covered by the revised rules.
+      </p>
+      <figure>
+        <img class="shot" src="../images/guide/matrix.png" />
+        <figcaption>
+          Hybrid detection • Each column represents one reviewed incident.
+        </figcaption>
+      </figure>
+      <table>
+        <tr>
+          <th>Measure</th>
+          <th>V1</th>
+          <th>V2</th>
+          <th>V2.1</th>
+        </tr>
+        <tr>
+          <td>Rule detections</td>
+          <td>23 / 27</td>
+          <td>27 / 27</td>
+          <td>27 / 27</td>
+        </tr>
+        <tr>
+          <td>Model overlap</td>
+          <td>3 / 27</td>
+          <td>11 / 27</td>
+          <td>11 / 27</td>
+        </tr>
+        <tr>
+          <td>Total rule alerts</td>
+          <td>466</td>
+          <td>470</td>
+          <td>343</td>
+        </tr>
+      </table>
+      <div class="grid">
+        <div>
+          <h3>109 fewer UDP errors</h3>
+          <p>
+            Some DNS replies ended early in the recording. Checking the visible response fields
+            prevented their changing client ports from looking like a scan.
+          </p>
+        </div>
+        <div>
+          <h3>18 fewer SYN errors</h3>
+          <p>
+            The server explicitly refused many connections to closed ports. Checking these
+            refusals kept the scan alerts without adding a separate flood warning.
+          </p>
+        </div>
+      </div>
+    </section>
+    <section id="review" data-chapter="Evidence review">
+      <h2>What does 27 out of 27 mean?</h2>
+      <p class="lead">
+        It means the rules found the 11 ARP, 12 DNS, three scan and one SYN flood incidents in
+        the original review. It does not mean every alert was correct.
+      </p>
+      <figure>
+        <img class="shot" src="../images/guide/review.png" />
+        <figcaption>
+          Packet review • Select a finding, then open a row to see the evidence.
+        </figcaption>
+      </figure>
+      <h3>Two questions, two different measures</h3>
+      <div class="grid">
+        <div>
+          <p>
+            <b>Recall</b> asks how many known incidents were found. Here, all 27 were detected.
+            Slowloris had no labeled incident in that set.
+          </p>
+        </div>
+        <div>
+          <p>
+            <b>Precision</b> asks how many alerts were correct. Of 343 alerts, 283 matched
+            reviewed incidents. The other 60 needed a separate check.
+          </p>
+        </div>
+      </div>
+      <div class="tip">
+        The original labels put precision between 82.5% and 100%. The follow-up below adds
+        evidence, but does not supply ground truth for every alert.
+      </div>
+    </section>
+    <section data-chapter="Evidence review">
+      <h2>The 60 alerts outside the labels</h2>
+      <p class="lead">
+        The review used TShark to return to the original frames. Each alert has a stable ID
+        from R01 to R60 in the dashboard and comparison PDF.
+      </p>
+      <div class="numbers">
+        <div><strong style="color: #087976">34</strong><small>Slowloris supported</small></div>
+        <div><strong style="color: #a65127">18</strong><small>Likely false alarms</small></div>
+        <div>
+          <strong style="color: #485fba">8</strong><small>Scan-like, unresolved</small>
+        </div>
+      </div>
+      <div
+        style="
+          height: 16px;
+          border-radius: 6px;
+          background: linear-gradient(
+            to right,
+            #087976 56.67%,
+            #ce7946 56.67% 86.67%,
+            #485fba 86.67%
+          );
+        "
+      ></div>
+      <div class="split" style="grid-template-columns: 1.55fr 1fr; margin-top: 28px">
+        <img class="shot" src="../images/guide/evidence.png" />
+        <div>
+          <h3>Follow R01</h3>
+          <p>
+            Frame 192497 carried more header bytes. Frame 192510 confirmed receipt. The request
+            stayed incomplete and the server later returned HTTP 400.
+          </p>
+        </div>
+      </div>
+      <h3>What the other frames show</h3>
+      <p>
+        The 34 HTTP alerts came from 18 triggering TCP streams. Several alerts can describe one
+        incident. The strongest evidence is the combination of repeated slow updates, parallel
+        connections and incomplete headers.
+      </p>
+      <p>
+        In 18 UDP alerts, at least 75% of the contacted ports shared the same request and reply
+        sizes. No matching refusals appeared. This looks like application traffic.
+      </p>
+      <div class="ink">
+        <p>
+          The other eight alerts involved a destination that received traffic on 20,434 ports.
+          It returned 60 ICMP refusals and no UDP replies in the review period. Endpoint logs
+          would help establish intent.
+        </p>
+      </div>
+    </section>
+    <section id="live" data-chapter="Live monitoring">
+      <h2>Watch a local connection</h2>
+      <p class="lead">
+        Live monitor uses Wireshark’s dumpcap to send traffic into the same analyzer. On
+        Windows, install Wireshark and Npcap before starting.
+      </p>
+      <figure>
+        <img class="shot" src="../images/guide/live.png" />
+        <figcaption>
+          Capture setup • The monitor is idle. No live traffic was recorded for this
+          illustration.
+        </figcaption>
+      </figure>
+      <div class="case">
+        <b>Choose</b>
+        <p>
+          Select an adapter you have permission to monitor. Choose Wi-Fi if that is your active
+          connection.
+        </p>
+      </div>
+      <div class="case">
+        <b>Observe</b>
+        <p>
+          Set a duration between 5 and 300 seconds. Start capture. Watch the packet rate, byte
+          count and alerts. A quiet session can have zero alerts.
+        </p>
+      </div>
+      <div class="case">
+        <b>Review</b>
+        <p>
+          Stop or wait for the timer. Open saved results, select a rule and export the filtered
+          evidence. Protect files that include network addresses or DNS names.
+        </p>
+      </div>
+    </section>
+    <section data-chapter="Saved results">
+      <h2>Where the evidence lives</h2>
+      <p class="lead">
+        A completed analyzer run writes nine files. Start with the small summary, then open the
+        records that answer your question.
+      </p>
+      <table>
+        <tr>
+          <th>File</th>
+          <th>What can I check?</th>
+        </tr>
+        <tr>
+          <td>run.json</td>
+          <td>Input, configuration, final status and failure details</td>
+        </tr>
+        <tr>
+          <td>stats.json</td>
+          <td>Packet counts, protocol totals and resource limits</td>
+        </tr>
+        <tr>
+          <td>alerts.csv</td>
+          <td>Time, rule, endpoints and evidence for each warning</td>
+        </tr>
+        <tr>
+          <td>alert_aggregates.csv</td>
+          <td>Repeated matches and suppressed alerts</td>
+        </tr>
+        <tr>
+          <td>anomalies.csv</td>
+          <td>Unusual windows, their features and score cutoffs</td>
+        </tr>
+        <tr>
+          <td>hybrid.csv</td>
+          <td>Windows selected by rules, the model or both</td>
+        </tr>
+        <tr>
+          <td>flows.jsonl</td>
+          <td>Connection history, directions and timing</td>
+        </tr>
+        <tr>
+          <td>dns.csv</td>
+          <td>Questions, answers and response times</td>
+        </tr>
+        <tr>
+          <td>timeseries.csv</td>
+          <td>Packet and byte totals over time</td>
+        </tr>
+      </table>
+      <div class="grid" style="grid-template-columns: 155px 1fr; align-items: center">
+        <img class="shot" src="../images/guide/mobile.png" />
+        <div>
+          <h3>Which PDF should I open?</h3>
+          <p>
+            <b>Project report</b> opens this guide from the sidebar. On a narrow screen, open
+            the navigation menu first.
+          </p>
+          <p>
+            <b>Export PDF</b> saves a capture summary and alerts matching your current filters
+            across all pages.
+          </p>
+          <p>
+            <b>Comparison PDF</b> in Hybrid detection includes the original measurements and
+            all 60 packet-review IDs.
+          </p>
+        </div>
+      </div>
+    </section>
+    <section id="verify" data-chapter="Verification">
+      <h2>How to check the results</h2>
+      <p class="lead">
+        Use a small example for fast checks and the original recordings for a full replay. Keep
+        the two kinds of evidence separate.
+      </p>
+      <pre><b>PS&gt;</b> python -m pip install -e ".[dev,report]"
+<b>PS&gt;</b> python -m pytest -q
+<i>164 passed</i>
+<b>PS&gt;</b> python -m ruff check mininids tools tests
+<i>All checks passed!</i></pre>
+      <figcaption>Validation transcript • Summary from the project test run.</figcaption>
+      <h3>Replay the university captures</h3>
+      <p>
+        Place the seven original files in DataSet. Make Wireshark’s editcap available. Run this
+        command once with a fresh destination, then restart the dashboard.
+      </p>
+      <pre><b>PS&gt;</b> python -m tools.course_dataset --out outputs/course-precision-v3</pre>
+      <h3>What can change the outcome?</h3>
+      <div class="case">
+        <b>Visibility</b>
+        <p>
+          A missing reply can make a healthy connection look incomplete. Encryption hides HTTP
+          header contents. IPv6 and IP fragment reassembly are outside the current parser.
+        </p>
+      </div>
+      <div class="case">
+        <b>History</b>
+        <p>
+          Old state expires. A relationship may be lost before a later packet arrives.
+          Capturing more traffic also uses more disk space.
+        </p>
+      </div>
+      <div class="case">
+        <b>Evaluation</b>
+        <p>
+          These files helped shape the rules and score cutoffs. Test on a new labeled network
+          before estimating performance elsewhere.
+        </p>
+      </div>
+      <div class="tip">
+        Next experiment: keep the current rules fixed and measure false alerts per hour on
+        fresh, independently reviewed captures.
+      </div>
+    </section>
+    <section data-chapter="Verification  /  Wireshark">
+      <h2>Check the raw frames</h2>
+      <p class="lead">
+        This separate 16-packet benign fixture shows what a normal exchange looks like. The
+        packet list, decoded fields and original bytes give three views of the same recording.
+      </p>
+      <figure>
+        <img class="shot" src="../images/wireshark-input.png" />
+        <figcaption>
+          Wireshark • benign.pcap • The first four frames repeat the same mapping.
+        </figcaption>
+      </figure>
+      <h3>Follow a single DNS exchange</h3>
+      <svg viewBox="0 0 688 144" xmlns="http://www.w3.org/2000/svg">
+        <rect width="688" height="144" rx="14" fill="#112645" />
+        <g fill="white" text-anchor="middle" font-weight="700">
+          <text x="88" y="34">Client</text>
+          <text x="600" y="34">Resolver</text>
+          <text x="344" y="51" font-size="15">Frame 5 / Query 0x0064</text>
+          <text x="344" y="98" font-size="15">Frame 6 / Reply 0x0064</text>
+        </g>
+        <path d="M88 46V128 M600 46V128" stroke="#90a5c9" stroke-dasharray="4 4" />
+        <path
+          d="M88 65H600l-10 -6m10 6l-10 6 M600 112H88l10 -6m-10 6l10 6"
+          stroke="#71e9c9"
+          stroke-width="2.5"
+          fill="none"
+        />
+      </svg>
+      <p style="margin-top: 16px">
+        Notice how the addresses reverse. To check a review ID, open the matching original
+        capture and use Go to Packet with its frame number. The same number in another file
+        points to unrelated data.
+      </p>
+    </section>
+    <section id="end" class="dark" data-chapter="Project index">
+      <h2>Trace a result back to its source</h2>
+      <p class="lead">
+        Use these paths from the repository root. The engineering report keeps the detailed
+        tables and the history of earlier experiments.
+      </p>
+      <div class="case">
+        <small>Engine</small>
+        <p>mininids/engine.py<br />mininids/rules/ &nbsp;·&nbsp; mininids/anomaly.py</p>
+      </div>
+      <div class="case">
+        <small>Interface</small>
+        <p>dashboard/src/ &nbsp;·&nbsp; dashboard/server/<br />dashboard/README.md</p>
+      </div>
+      <div class="case">
+        <small>Evaluation</small>
+        <p>reports/COURSE_PRECISION.md<br />reports/COURSE_ALERT_REVIEW.md</p>
+      </div>
+      <div class="case">
+        <small>Data</small>
+        <p>
+          reports/evidence/course-precision.json<br />reports/evidence/course-alert-review.json
+        </p>
+      </div>
+      <div class="case">
+        <small>Reports</small>
+        <p>
+          reports/Mini-NIDS-Engineering-Report.pdf<br />reports/Mini-NIDS-Hybrid-Comparison.pdf
+        </p>
+      </div>
+      <img class="wave" src="../../dashboard/src/streams.svg" alt="" />
+      <div class="between">
+        <a href="#map">Back to contents</a
+        ><a href="https://github.com/abolfazlhadinezhad/Mini-NIDS"
+          >Open the project repository</a
+        >
+      </div>
+    </section>
+    <script>
+      // Shared running heads and folios keep page references consistent in print.
+      const pages = document.querySelectorAll("section");
+      pages.forEach((page, index) => {
+        const number = String(index + 1).padStart(2, "0");
+        page.insertAdjacentHTML(
+          "afterbegin",
+          "<header>Mini-NIDS <span>" + page.dataset.chapter + "</span></header>",
+        );
+        page.insertAdjacentHTML(
+          "beforeend",
+          "<footer>Network intrusion detection &nbsp; / &nbsp; Hybrid V2.1 <b>" +
+            number +
+            " &nbsp; / &nbsp; " +
+            pages.length +
+            "</b></footer>",
+        );
+      });
+    </script>
+  </body>
+</html>

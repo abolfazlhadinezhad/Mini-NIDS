@@ -1,152 +1,141 @@
 # Mini-NIDS
 
-Streaming Python intrusion detection for Ethernet PCAP files. All seven protocol
-parsers use `struct`; bounded state and contextual rules detect ARP spoofing,
-vertical TCP/UDP scans, SYN floods and DNS spoofing.
+**A small network intrusion detector with a local dashboard.** Mini-NIDS reads recorded network traffic or monitors an adapter you are allowed to use. It shows which packets triggered a warning and saves evidence you can inspect later. It does not block connections.
 
-**University dataset:** the seven supplied captures in ignored `DataSet/` are
-the required project inputs. The course runner preserves their originals,
-normalizes disguised PCAPNG files and records hashes and full analysis outputs.
-The [independent course evaluation](reports/COURSE_ACCURACY.md) compares
-the detector with reviewed packet evidence, including uncertain alert outcomes.
-See the [DNS rule reevaluation](reports/COURSE_DNS_COMPARISON.md) for before-and-after results.
-See the [Slowloris course results](reports/COURSE_SLOWLORIS.md) for the HTTP-1 rerun.
-Held-out calibration remains pending. Live capture is available through the
-dashboard with a supported local adapter.
+[Illustrated report · 18 pages](reports/Mini-NIDS-Visual-Report.pdf) · [Engineering report](reports/Mini-NIDS-Engineering-Report.pdf) · [Results and review tables](reports/Mini-NIDS-Hybrid-Comparison.pdf) · [Persian slides](reports/Mini-NIDS-Visual-Presentation-FA.pdf)
 
-## Visual walkthrough
+![Mini-NIDS dashboard showing traffic and detection results](docs/images/guide/overview.png)
 
-The PowerShell screenshots show a local Mini-NIDS run on the project's
-synthetic captures. Wireshark shows the same benign input before analysis.
+[Run the demo](#run-the-demo) · [Follow a DNS alert](#follow-a-dns-alert) · [How detection works](#how-detection-works) · [Course results](#course-results) · [Review the evidence](#review-the-evidence) · [Verify the results](#verify-the-results)
 
-![Mini-NIDS Persian presentation cover](docs/images/mini-nids-cover.png)
+## Run the demo
 
-[Download the complete 16-slide Persian presentation (PDF)](reports/Mini-NIDS-Visual-Presentation-FA.pdf).
-
-### Inside the analyzer
-
-Mini-NIDS reads one capture record at a time, decodes supported protocol fields,
-updates bounded state and statistics, applies the detection rules, and writes
-the results to disk. The [architecture notes](ARCHITECTURE.md) map each step
-to its Python modules.
-
-![Mini-NIDS processing pipeline from capture records to output files](docs/images/processing-pipeline.png)
-
-### Input files and packet inspection
-
-The university inputs and the configuration manifest are local files. The course
-runner normalizes copies for the classic Ethernet PCAP reader and preserves the
-originals. The Wireshark screenshot shows ARP, DNS and TCP packets from the
-16-packet synthetic benign example used in the terminal demo.
-
-![PowerShell listing the seven university captures and the configuration files](docs/images/input-files.png)
-
-![Synthetic benign PCAP open in Wireshark with the packet list, frame details and raw bytes](docs/images/wireshark-input.png)
-
-### Command-line interface and analysis
-
-The command takes a PCAP path and a fresh output directory. A JSON configuration
-override is optional. In the demo the benign capture produced no alerts across
-16 packets, and the synthetic DNS capture produced three alerts across 19 packets.
-
-![Mini-NIDS version and command-line help in PowerShell](docs/images/terminal-help.png)
-
-![Mini-NIDS analyzing two sample captures and listing the seven output files](docs/images/terminal-analysis.png)
-
-### Alerts, transactions and traffic statistics
-
-The DNS demo records three rule IDs in `alerts.csv` and summarizes matches and
-suppressed repeats in `alert_aggregates.csv`. The next views show DNS query
-matching, bidirectional flow fields, run status, summary statistics and the
-per-second counts exported by the analyzer.
-
-![Alert timestamps, DNS rule IDs and repeat counts](docs/images/alert-outputs.png)
-
-![DNS transactions with matched queries and latency, alongside a UDP flow record](docs/images/dns-and-flows.png)
-
-![Run status, packet and DNS counts, and the exported per-second time series](docs/images/run-and-stats.png)
-
-### University results and validation
-
-The seven university captures contain 3,677,637 packets in total. The saved
-course runs report alert counts and parser comparisons. A partial independent
-review covers 27 incidents. [Hybrid V2](reports/COURSE_HYBRID.md) covers 27/27
-compared with 23/27 in [V1](reports/COURSE_ANOMALY.md). ARP-2 detected the
-four earlier misses. Forest overlap rose from 3 to 11 incidents.
-[Hybrid V2.1](reports/COURSE_PRECISION.md) retained all 27 detections while
-reviewed false alerts fell from 127 to zero under the original labels.
-A [separate packet review](reports/COURSE_ALERT_REVIEW.md) of 60 alerts outside
-those labels found 34 with Slowloris evidence, 18 likely false alarms and
-8 scan-like alerts of uncertain intent. See the [comparison and evidence tables](reports/Mini-NIDS-Hybrid-Comparison.pdf).
-See the [course results](reports/COURSE_DATASET.md)
-and [engineering report](reports/Mini-NIDS-Engineering-Report.pdf).
-
-![University capture results with packet and emitted-alert counts](docs/images/course-results.png)
-
-![PowerShell showing 136 passing tests and successful Ruff lint and format checks](docs/images/validation.png)
-
-## Web dashboard
-
-An optional React/TypeScript dashboard and local Node.js/Express API provide
-PCAP upload and offline analysis, traffic charts, searchable alert evidence,
-and PDF reports, plus a course evaluation page with reviewed precision, recall,
-and per-incident evidence. The dashboard includes a small synthetic example and can open
-the saved university results when available. See the [dashboard guide](dashboard/README.md)
-for installation and usage.
-
-**Live monitor** streams traffic from a selected local adapter through Wireshark's
-`dumpcap` into the same Python analyzer. The page shows the current packet rate
-and emitted alerts. After a session ends, open its saved results and export a PDF.
-Windows needs Npcap and a capture-capable adapter. Linux and macOS need local
-capture permissions. See the [live monitoring setup](dashboard/README.md#live-monitoring).
-
-## Installation and analysis
-
-Python 3.11+. Offline runtime requires only the standard library.
+Use Python 3.11 or newer. The dashboard also needs Node.js 22.12 or newer and npm. Run these PowerShell commands from the repository root. The small DNS example comes with the project.
 
 ```powershell
-cd E:\PROJECTS\NETWORK
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[dev,report]"
-.\.venv\Scripts\python.exe -m tools.course_dataset --out outputs/course-run-1
-.\.venv\Scripts\python.exe nids.py --pcap outputs/course-run-1/normalized/arp.pcap --out outputs/arp-run-1
-.\.venv\Scripts\mini-nids.exe --pcap outputs/course-run-1/normalized/syn.pcap --out outputs/syn-run-1 --config config/default.json
+.\.venv\Scripts\python.exe -m mininids --pcap dashboard/sample/dns.pcap --out outputs/demo
 ```
 
-On Linux/macOS, create the venv with `python3` and use `.venv/bin/python`.
-Runtime-only installation: `python -m pip install .`. Another entry point is
-`python -m mininids`.
+Use a fresh output directory for each run. On Linux or macOS, use `python3` to create the environment and `.venv/bin/python` to run the commands. The offline detector itself uses only the Python standard library.
 
-Use a fresh output directory each run; existing output files are never
-overwritten. Exit codes: 0 complete, 2 invalid input/configuration or failed run,
-130 interrupted. A failed/interrupted run retains partial output and records its
-status in run.json after processing has started.
+![Formatted PowerShell transcript of the 19-packet DNS example](docs/images/guide/terminal.png)
 
-Classic PCAP 2.4 with Ethernet linktype 1, both byte orders, micro/nanosecond
-timestamps and VLAN/QinQ work. PCAPNG and non-Ethernet linktypes are rejected;
-convert explicitly with `editcap -F pcap input.pcapng output.pcap`.
+Start the dashboard in the same folder.
 
-## Outputs per capture
+```powershell
+npm --prefix dashboard ci
+npm --prefix dashboard run build
+npm --prefix dashboard start
+```
 
-| File | Contents |
+Open [the dashboard](http://127.0.0.1:4317/) and select the bundled DNS sample. If that port is busy, set `$env:MININIDS_PORT = "4323"` before starting the server and use that port in the URL. See the [dashboard guide](dashboard/README.md) for development mode and Python settings.
+
+## Follow a DNS alert
+
+A DNS query asks for the address of a name. Suppose a client receives two different answers to the same question. Which reply came first? Did the answers disagree? Did the detector see the original question?
+
+1. Open **Overview** for the DNS sample. It has **19 packets and 3 alerts**.
+2. Open **Alert explorer**. Filter by `DNS-2` and inspect the evidence. Clear the filter to compare the other rules.
+3. Match replies to the query using the transaction ID, name and endpoints. Compare the times and answer records. Several rules can describe a single exchange, so three alerts need not mean three attacks.
+4. Choose **Export PDF** to save the matching alerts across all result pages. The project report in the sidebar explains the entire system.
+
+![Alert explorer with evidence filters](docs/images/guide/alerts.png)
+
+![Expanded evidence for a DNS alert](docs/images/guide/detail.png)
+
+## How detection works
+
+![Flowchart from capture input through packet decoding, rules and model scoring to saved results](docs/images/guide/pipeline.png)
+
+The **Python engine** reads packets in order. It remembers recent activity such as DNS questions and TCP connections. The **Node.js API** starts analyses and reads their output files. The **React dashboard** displays the results, lets you filter the evidence and requests PDF exports.
+
+| Traffic pattern | What the detector looks for | What to check next |
+|---|---|---|
+| ARP spoofing | Conflicting device addresses for a local IP | Did a device or gateway change? |
+| DNS spoofing | Unexpected or conflicting replies | Was the full question and answer captured? |
+| SYN flood | Many connection attempts with limited completion | Can we see traffic in both directions? |
+| Port scan | One source contacting many ports | Could these packets be replies to earlier requests? |
+| Slowloris | HTTP connections that stay open with incomplete headers | Does the stream show continued partial requests? |
+
+The [rule guide](docs/RULES.md) explains the thresholds and exceptions. Repeated matches can be grouped. The first alert and the repeat count are saved separately.
+
+### What the model adds
+
+The Isolation Forest looks for unusual traffic. It uses 19 features from 30-second windows. The course model used 10,474 windows for training and 4,395 for calibration. Its 100 trees give each window a score. A rare pattern can be legitimate, so a model flag alone goes into a review queue.
+
+| Decision in V2.1 | Windows | How to read it |
+|---|---:|---|
+| Rule only | 86 | A rule found suspicious behavior even though the score was ordinary. |
+| Rule and model | 53 | Both methods drew attention to the same window. |
+| Model only | 1,293 | Inspect the traffic before assigning an attack type. |
+
+Out of 110,030 windows, the model flagged 1,346. One window can contain several alerts. One incident can span several windows. Open **Hybrid detection → Window explorer** to inspect a score, its cutoff and the features behind it.
+
+## Course results
+
+The seven course recordings contain **3,677,637 packets**. The original review identified 27 incidents across four families. Slowloris was assessed separately.
+
+![Course capture breakdown](docs/images/guide/bars.png)
+
+| Version | Rule alerts | Reviewed incidents detected by rules | Incidents overlapping a model flag |
+|---|---:|---:|---:|
+| V1 | 466 | 23 / 27 | 3 / 27 |
+| V2 | 470 | 27 / 27 | 11 / 27 |
+| V2.1 | 343 | 27 / 27 | 11 / 27 |
+
+**What changed?** The updated ARP rule caught four previously missed incidents. The V2 model overlapped seven ARP incidents, one SYN flood and three scans. It missed all twelve reviewed DNS incidents. The updated rules already covered all eleven incidents the model highlighted.
+
+V2.1 removed 127 reviewed false alerts from the scan recording. Partial DNS replies explained 109, and broad sweeps of closed ports explained 18. The same 283 alerts still matched reference incidents. The other 60 alerts were outside the original labels.
+
+**27 / 27 measures recall on the reviewed incidents.** It cannot tell us whether every alert in the dataset was correct. Read the [paired comparison](reports/COURSE_PRECISION.md) and [model evaluation](reports/COURSE_HYBRID.md) for the matching criteria.
+
+![Incident comparison in the dashboard](docs/images/guide/matrix.png)
+
+## Review the evidence
+
+Open **Hybrid detection → Packet review**. Select a finding and expand a review ID. Open the corresponding recording in Wireshark and use **Go to Packet** with the listed frame number. Each recording has its own frame numbers.
+
+| Follow-up finding | Alerts | Interpretation |
+|---|---:|---|
+| Slowloris behavior supported | 34 | HTTP stream evidence supports the warning. |
+| Likely false UDP scan | 18 | The packet history suggests a different explanation. |
+| Scan-like UDP activity | 8 | The pattern is visible. Intent remains unclear. |
+
+![Review of the 60 alerts outside the original labels](docs/images/guide/review.png)
+
+These findings describe alerts, not 60 separate incidents. The [packet review](reports/COURSE_ALERT_REVIEW.md) links each finding to its evidence. The eight unresolved cases prevent an exact full precision claim.
+
+## Analyze your own traffic
+
+**Recorded traffic.** Choose **New analysis** and upload an Ethernet PCAP or PCAPNG file up to 1 GiB. The Node service uses Wireshark's `editcap` for PCAPNG. The Python CLI reads classic Ethernet PCAP directly. To convert a file yourself, run `editcap -F pcap input.pcapng output.pcap`.
+
+**Live traffic.** On Windows, install Wireshark with `dumpcap` and Npcap. In **Live monitor**, select an authorized adapter, choose a duration from 5 to 300 seconds and start capture. Watch the packet count and rate. Zero alerts can be normal. The session stops at the time limit or 250,000 packets. The image shows setup before capture.
+
+![Live monitor setup](docs/images/guide/live.png)
+
+The dashboard runs locally. Uploaded analyses keep results in `outputs/dashboard/runs/<id>/results/`. Live packets pass through a pipe without saving a separate raw recording. Exports can contain addresses and DNS names. Review them before sharing.
+
+### Files saved for each analysis
+
+| File | What it tells you |
 |---|---|
-| alerts.csv | Triggering timestamp, rule_id, attack, src, dst, JSON evidence |
-| anomalies.csv | Flagged 30-second windows, traffic features, endpoints and Isolation Forest scores |
-| hybrid.csv | Windows with an emitted rule or a model flag, decision, rule IDs, score, cutoff and features |
-| alert_aggregates.csv | First/last timestamp, matches and suppressed repeats |
-| dns.csv | Full questions, typed answers/TTL, query match, response code, RTT |
-| flows.jsonl | Bidirectional tuples, directional counts/bytes, flags, TCP state/timing |
-| timeseries.csv | Sparse packet/wire-byte/SYN counts per capture-watermark second |
-| stats.json | Duration, hierarchy, sizes, flags, talkers, errors and resource losses |
-| run.json | Input, version, full configuration, processing status and policies |
+| `run.json` | Input, settings, version and completion status |
+| `stats.json` | Packet counts, protocols, errors and resource limits |
+| `timeseries.csv` | Packets, bytes and SYN counts over time |
+| `alerts.csv` | When each rule fired, endpoints and evidence |
+| `alert_aggregates.csv` | First and last matches and suppressed repeats |
+| `dns.csv` | Questions, answers, response codes and timing |
+| `flows.jsonl` | Traffic in both directions and TCP state |
+| `anomalies.csv` | Flagged windows, features and model scores |
+| `hybrid.csv` | Decisions, rule IDs, scores and cutoffs |
 
-The first alert is flushed immediately. Repeats are summarized by rule/key;
-new TCP classification evidence may produce another supporting rule alert.
-See [RULES.md](docs/RULES.md) for thresholds, evidence and benign analogues.
+## Verify the results
 
-## Reproduce validation
+### Small local checks
 
-These utilities only write local files and transmit no packets.
+Generate example captures, evaluate the detectors against known intervals and run the test suite. These commands create local files without sending network traffic.
 
 ```powershell
 .\.venv\Scripts\python.exe -m tools.generate_fixtures --out outputs/fixtures-1
@@ -156,63 +145,36 @@ These utilities only write local files and transmit no packets.
 .\.venv\Scripts\python.exe -m ruff format --check .
 ```
 
-Every detector runs against every generated capture. Scan threshold sensitivity
-uses 10, 20 and 40 ports. Synthetic reference intervals are fixed before analysis;
-synthetic accuracy does not establish real-network accuracy.
-
-Independent comparison, using your installed tshark executable:
+For an independent parser check, install TShark and adjust its path if needed. The comparison checks timestamps, lengths and supported fields.
 
 ```powershell
 .\.venv\Scripts\python.exe -m tools.compare_tshark --tshark "C:/Program Files/Wireshark/tshark.exe" --pcap outputs/fixtures-1/benign.pcap outputs/fixtures-1/parser-reference.pcap --out outputs/comparison-1.json
 ```
 
-This compares timestamps, capture/wire lengths and supported parsed fields,
-including raw TCP sequence numbers. CI also compares every attack fixture.
+### Course recordings
 
-## Course evaluation, benchmark and package
-
-Keep the exact instructor files in ignored DataSet/; config/course-manifest.json
-lists all seven. Install Wireshark's editcap separately (or pass --editcap PATH).
-The course runner detects format by magic bytes, converts five disguised PCAPNG
-inputs to nanosecond PCAP, and repairs an understated ARP snaplen in a copy.
-It analyzes every capture with all mandatory rules and repeats the scan capture
-at thresholds 10 and 40 alongside the default 20. Original SHA-256 hashes are
-verified again afterward. Full outputs stay in ignored outputs/.
-
-No reference interval is inferred from filenames or detector alerts. First
-inspect captures independently in Wireshark/tshark and write reference intervals
-as described in [DATASETS.md](docs/DATASETS.md). Add reference paths to a copy of
-the prepared manifest, or adapt config/course-manifest.example.json. An omitted
-reference means unknown ground truth; an explicit empty array means a labeled
-negative capture.
+The dashboard includes saved results. To run the analysis again, place the seven original files listed in the [course manifest](config/course-manifest.json) under `DataSet/`. Install `editcap` and use a fresh destination. The runner prepares copies as needed, checks the original file hashes and compares scan thresholds of 10, 20 and 40 ports.
 
 ```powershell
-.\.venv\Scripts\python.exe -m tools.course_dataset --out outputs/course-run-2 --editcap .tools/wireshark/App/Wireshark/editcap.exe
-.\.venv\Scripts\python.exe -m mininids.evaluation --alerts outputs/arp-run-1/alerts.csv --reference DataSet/arp.reference.json --out outputs/arp-metrics-1.json
+.\.venv\Scripts\python.exe -m tools.course_dataset --out outputs/course-precision-v3
 .\.venv\Scripts\python.exe -m tools.benchmark --pcap DataSet/DoS-slowloris-stu.pcap --out outputs/course-benchmark-1
-.\.venv\Scripts\python.exe -m tools.benchmark --generate-packets 100000 --out outputs/benchmark-1
-.\.venv\Scripts\python.exe -m build
 ```
 
-Metrics distinguish alert-level precision from incident-level recall; undefined
-ratios are null. Delay uses capture time. The benchmark includes output I/O and
-allocation tracing, reports Python allocation peak and process peak RSS, and
-does not claim live line rate. Benchmark the largest supplied capture for the
-academic requirement.
+Restart the dashboard to load `outputs/course-precision-v3/analysis/`. The [paired replay instructions](reports/COURSE_PRECISION.md#reproduction) explain how to reproduce the older baseline separately. The benchmark includes file output and memory tracing. It measures offline processing speed.
 
-## Engineering documents
+### Limits
 
-- [Requirements/traceability](REQUIREMENTS.md), [plan](PROJECT_PLAN.md), [architecture](ARCHITECTURE.md)
-- [Implementation status](IMPLEMENTATION_STATUS.md), [validation evidence](reports/VALIDATION.md)
-- [University capture findings](reports/COURSE_DATASET.md)
-- [Rules](docs/RULES.md), [datasets](docs/DATASETS.md), [limitations](docs/LIMITATIONS.md)
-- [Report source](docs/REPORT.md), reports/Mini-NIDS-Engineering-Report.pdf
-- [Git workflow](GIT_WORKFLOW.md)
+The engine counts IPv4 fragments without reassembling them. It does not decode IPv6, DNS over TCP or encrypted DNS. Missing packets and bounded history can hide earlier activity. The same recordings guided development and evaluation. Testing on new, independently labeled traffic is the next way to measure generalization.
 
-Core code is in mininids/; each rule has a separate mininids/rules/ module. Tests
-are separate from the runtime package. Scapy is used for independent fixtures,
-and ReportLab for the engineering report.
+## Project map
 
-Checksums are retained without attack verdicts. IPv4 fragments are counted but
-not reassembled. IPv6 dissection, DNS-over-TCP and encrypted DNS are unsupported.
-Hard memory bounds trade detection context for safety; output disk usage grows.
+| Start here | Read more |
+|---|---|
+| [Python engine](mininids/engine.py) and [rules](mininids/rules/) | [Architecture](ARCHITECTURE.md) · [Rule details](docs/RULES.md) · [Limits](docs/LIMITATIONS.md) |
+| [React interface](dashboard/src/) and [Node API](dashboard/server/) | [Dashboard setup](dashboard/README.md) · [PDF exporter](dashboard/server/report.js) |
+| [Tests](tests/) and [evaluation tools](tools/) | [Validation](reports/VALIDATION.md) · [Data preparation](docs/DATASETS.md) · [Course findings](reports/COURSE_DATASET.md) |
+| [DNS changes](reports/COURSE_DNS_COMPARISON.md) and [Slowloris](reports/COURSE_SLOWLORIS.md) | [First model](reports/COURSE_ANOMALY.md) · [Hybrid comparison](reports/COURSE_HYBRID.md) · [Review records](reports/evidence/course-alert-review.json) |
+| [Requirements](REQUIREMENTS.md) and [plan](PROJECT_PLAN.md) | [Implementation status](IMPLEMENTATION_STATUS.md) · [Git workflow](GIT_WORKFLOW.md) |
+| [Visual report source](docs/guide/index.html) and [print styles](docs/guide/print.css) | [Engineering report source](docs/REPORT.md) |
+
+To print the illustrated report again, install the dashboard dependencies for the local font, open `docs/guide/index.html` in Chrome and choose **Save as PDF**. Enable background graphics, use no margins and turn off browser headers and footers. The screenshots document the recorded examples and stay fixed when you analyze a new file.

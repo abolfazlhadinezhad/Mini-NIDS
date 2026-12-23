@@ -36,7 +36,9 @@ import { AlertEvidence } from "./AlertEvidence";
 import { CourseEvaluation } from "./CourseEvaluation";
 import { LiveMonitor } from "./LiveMonitor";
 import { AnomalyDetection } from "./AnomalyDetection";
+import "@fontsource-variable/manrope";
 import "./style.css";
+import "./visual.css";
 
 function App() {
   const [runs, setRuns] = useState<Run[]>([]);
@@ -53,7 +55,9 @@ function App() {
   const [alertError, setAlertError] = useState("");
   const [nav, setNav] = useState(() => {
     const page = window.location.hash.slice(1);
-    return ["evaluation", "live", "anomalies"].includes(page) ? page : "overview";
+    return ["evaluation", "live", "anomalies"].includes(page)
+      ? page
+      : "overview";
   });
   const [mobileNav, setMobileNav] = useState(false);
   const [downloading, setDownloading] = useState(false);
@@ -61,6 +65,7 @@ function App() {
   const filters = new URLSearchParams({ search, attack, rule }).toString();
 
   function selectRun(id: string) {
+    // Filters and rows belong to one capture. Clear them before loading another.
     setSelected(id);
     setOverview(null);
     setResults(null);
@@ -113,6 +118,7 @@ function App() {
     const controller = new AbortController();
     setResults(null);
     setAlertError("");
+    // Let the user finish typing. Cleanup also cancels an older search in flight.
     const timer = window.setTimeout(() => {
       api<AlertPage>(
         `/api/runs/${run.id}/alerts?${filters}&page=${page}&limit=8`,
@@ -234,6 +240,9 @@ function App() {
             <Plus size={16} className="nav-end" />
           </button>
         </nav>
+        <a className="guide-link" href="/api/project-report" download>
+          <ArrowDownToLine size={17} /> Project report
+        </a>
         <div className="sidebar-footer">
           <div className="engine-status">
             <span className="status-dot" />
@@ -261,9 +270,9 @@ function App() {
                 ? "Course evaluation"
                 : nav === "anomalies"
                   ? "Hybrid detection"
-                : nav === "live"
-                  ? "Live monitor"
-                  : "Capture analysis"}
+                  : nav === "live"
+                    ? "Live monitor"
+                    : "Capture analysis"}
             </strong>
           </div>
           <div className="top-actions">
@@ -280,17 +289,23 @@ function App() {
         {nav === "live" ? (
           <LiveMonitor onResults={openLiveResults} />
         ) : nav === "anomalies" ? (
-          <AnomalyDetection runs={runs} selected={selected} selectRun={selectRun} />
+          <AnomalyDetection
+            runs={runs}
+            selected={selected}
+            selectRun={selectRun}
+          />
         ) : nav === "evaluation" ? (
-          <CourseEvaluation openSlowlorisAlerts={openSlowlorisAlerts} openHybrid={() => navigate("anomalies")} />
+          <CourseEvaluation
+            openSlowlorisAlerts={openSlowlorisAlerts}
+            openHybrid={() => navigate("anomalies")}
+          />
         ) : (
           <main id="overview" className="content">
             <section className="page-heading">
               <div>
                 <h1>Network overview</h1>
                 <p>
-                  Inspect recorded network traffic and investigate security
-                  alerts.
+                  Explore traffic, compare protocols and inspect rule evidence.
                 </p>
               </div>
               <button
@@ -386,10 +401,14 @@ function App() {
             {overview && stats && (
               <>
                 {stats.anomaly && (
-                  <button className="forest-link" onClick={() => navigate("anomalies")}>
+                  <button
+                    className="forest-link"
+                    onClick={() => navigate("anomalies")}
+                  >
                     <Radar size={17} />
-                    Isolation Forest flagged {fmt(stats.anomaly.flagged)} of{" "}
-                    {fmt(stats.anomaly.windows)} windows
+                    Isolation Forest flagged {fmt(
+                      stats.anomaly.flagged,
+                    )} of {fmt(stats.anomaly.windows)} windows
                     <ChevronRight size={16} />
                   </button>
                 )}

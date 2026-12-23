@@ -1,0 +1,429 @@
+@font-face {
+  font-family: Manrope;
+  src: url(../../dashboard/node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2);
+  font-weight: 200 800;
+}
+@page {
+  size: 800px 1130px;
+  margin: 0;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #d6e0ef;
+  font:
+    17px/1.53 Manrope,
+    Arial,
+    sans-serif;
+  color: #142747;
+  print-color-adjust: exact;
+}
+section {
+  position: relative;
+  margin: 24px auto;
+  width: 800px;
+  height: 1130px;
+  break-after: page;
+  padding: 52px 56px 74px;
+  background: white;
+}
+@media print {
+  section {
+    margin: 0;
+  }
+  section:last-child {
+    break-after: auto;
+  }
+}
+header,
+footer,
+.between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+header {
+  font-weight: 800;
+  font-size: 16px;
+  border-bottom: 1px solid #dbe3ec;
+  padding-bottom: 15px;
+  margin-bottom: 34px;
+}
+header span,
+footer,
+small,
+figcaption {
+  font-size: 13px;
+  font-weight: 650;
+  color: #506884;
+}
+header span {
+  color: #087976;
+}
+footer {
+  position: absolute;
+  bottom: 30px;
+  left: 56px;
+  right: 56px;
+  border-top: 1px solid #dbe3ec;
+  padding-top: 12px;
+}
+h1,
+h2,
+h3,
+p,
+figure {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  font-weight: 800;
+  line-height: 1.13;
+  letter-spacing: -0.045em;
+}
+h1 {
+  font-size: 102px;
+  letter-spacing: -0.075em;
+}
+h2 {
+  font-size: 43px;
+  margin-bottom: 16px;
+}
+h3 {
+  font-size: 22px;
+  margin: 22px 0 9px;
+}
+p {
+  margin-bottom: 14px;
+}
+.lead {
+  font-size: 20px;
+  line-height: 1.5;
+  color: #465c79;
+  margin-bottom: 26px;
+}
+.dark,
+.ink,
+pre {
+  color: white;
+  background: #102441;
+}
+.dark header,
+.dark footer {
+  border-color: #36506e;
+  color: #b4cadf;
+}
+.dark header span,
+.dark small,
+.ink small,
+pre b {
+  color: #79ecd5;
+}
+.dark .lead,
+.ink p {
+  color: #d6e1f4;
+}
+.wave {
+  display: block;
+  width: 800px;
+  margin: 24px -56px;
+}
+#cover {
+  background: linear-gradient(145deg, #102441, #142950 57%, #08172c);
+}
+#cover header {
+  margin-bottom: 88px;
+}
+#cover .lead {
+  font-size: 29px;
+  letter-spacing: -0.025em;
+  margin: 19px 0 48px;
+}
+#cover .wave {
+  width: 1020px;
+  margin: 46px -56px 72px;
+}
+#cover {
+  overflow: hidden;
+}
+.numbers {
+  display: flex;
+  gap: 40px;
+  margin: 22px 0;
+}
+.numbers div {
+  flex: 1;
+}
+.numbers strong {
+  font-size: 37px;
+  display: block;
+  letter-spacing: -0.05em;
+  line-height: 1.25;
+}
+.coverline {
+  color: #9ac1de;
+  max-width: 530px;
+  font-size: 18px;
+  margin-top: 55px;
+}
+figure {
+  margin: 20px 0;
+}
+img.shot {
+  width: 100%;
+  display: block;
+  border: 1px solid #d8e2eb;
+  border-radius: 12px;
+  box-shadow: 0 10px 24px #17284810;
+}
+figcaption {
+  margin: 12px 0;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 26px;
+}
+.grid p {
+  font-size: 16px;
+}
+.tip,
+.ink,
+.tint {
+  padding: 22px 25px;
+  border-radius: 15px;
+  margin: 20px 0;
+}
+.tip {
+  background: #dff6f1;
+  color: #0c5156;
+  border-left: 5px solid #119481;
+}
+.tint {
+  background: #edf2fc;
+}
+.tip p:last-child,
+.ink p:last-child,
+.tint p:last-child {
+  margin: 0;
+}
+.tip h3,
+.ink h3,
+.tint h3 {
+  margin-top: 0;
+}
+pre {
+  font:
+    15px/1.65 Consolas,
+    monospace;
+  white-space: pre-wrap;
+  margin: 0;
+  padding: 20px 24px;
+  border-radius: 12px;
+}
+pre span {
+  color: #b3cae4;
+}
+pre i {
+  font-style: normal;
+  color: #ffba81;
+}
+code {
+  font:
+    0.92em Consolas,
+    monospace;
+  color: #126a78;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 15px;
+  margin: 20px 0;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  padding: 12px 11px;
+  text-align: left;
+  border-bottom: 1px solid #dce5ef;
+}
+th {
+  background: #132d50;
+  color: white;
+  font-size: 14px;
+}
+td:first-child {
+  font-weight: 800;
+}
+tr:last-child td {
+  border: 0;
+}
+tr:nth-child(odd) td {
+  background: #f3f6fc;
+}
+.row {
+  display: grid;
+  grid-template-columns: 125px 1fr 96px;
+  align-items: center;
+  margin: 15px 0;
+  font-size: 15px;
+}
+.row b {
+  text-align: right;
+}
+.track {
+  background: #e8eff8;
+  border-radius: 6px;
+  overflow: hidden;
+  height: 17px;
+}
+.track i {
+  display: block;
+  background: #147f81;
+  height: 100%;
+}
+.row:nth-child(even) i {
+  background: #5067cd;
+}
+.big {
+  font-size: 38px;
+  letter-spacing: -0.045em;
+  line-height: 1.25;
+  font-weight: 800;
+}
+#map a {
+  color: inherit;
+  text-decoration: none;
+  display: flex;
+  gap: 20px;
+  padding: 13px 0;
+  border-bottom: 1px solid #dce4ef;
+  font-weight: 750;
+}
+#map b {
+  color: #157a78;
+}
+#map a span {
+  margin-left: auto;
+  color: #536783;
+  font-weight: 500;
+  font-size: 15px;
+}
+svg {
+  display: block;
+  width: 100%;
+}
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1.24fr;
+  gap: 26px;
+  align-items: center;
+}
+.split img {
+  width: 100%;
+}
+.case {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 16px;
+  padding: 18px 0;
+  border-bottom: 1px solid #dbe3ec;
+}
+.case b {
+  color: #117671;
+}
+.case p {
+  margin: 0;
+}
+#terminal,
+#pipeline,
+#bars {
+  background: white;
+  padding: 8px 0;
+}
+#pipeline {
+  background: #102441;
+  border-radius: 16px;
+}
+#terminal pre {
+  font-size: 14px;
+}
+#terminal pre small {
+  display: block;
+  color: #9bb8d1;
+  border-bottom: 1px solid #395479;
+  padding-bottom: 12px;
+  margin-bottom: 15px;
+}
+#terminal pre small:before {
+  content: "●  ●  ●";
+  color: #78e6d1;
+  margin-right: 18px;
+}
+#end a {
+  color: #83efda;
+}
+/* Keep enough room for a printed folio even on the data-heavy pages. */
+header {
+  margin-bottom: 26px;
+}
+.case {
+  padding: 13px 0;
+}
+th,
+td {
+  padding-block: 9px;
+}
+.tip,
+.ink {
+  padding: 18px 22px;
+}
+#map a {
+  padding-block: 10px;
+}
+#start pre {
+  line-height: 1.45;
+}
+#start h3,
+#verify h3 {
+  margin-top: 16px;
+}
+#data .row {
+  margin: 9px 0;
+}
+#verify .case {
+  padding-block: 10px;
+}
+#verify .case,
+section[data-chapter="Detection rules"] .case {
+  font-size: 16px;
+}
+section[data-chapter="Packet anatomy"] .ink div {
+  padding: 13px !important;
+}
+section[data-chapter="Packet anatomy"] .case {
+  font-size: 16px;
+  padding: 10px 0;
+}
+section[data-chapter="Packet anatomy"] .lead {
+  margin-bottom: 12px;
+}
+section[data-chapter="Dashboard tour"] .grid h3 {
+  margin-top: 8px;
+}
+section[data-chapter="Live monitoring"] .case {
+  padding: 11px 0;
+}
+section[data-chapter="Saved results"] td {
+  padding-block: 8px;
+}
+a {
+  color: #116e79;
+}
+img.shot[src$="wireshark-input.png"] {
+  width: 87%;
+  margin: auto;
+}
