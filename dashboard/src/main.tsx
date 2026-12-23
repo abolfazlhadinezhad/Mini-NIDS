@@ -241,7 +241,7 @@ function App() {
           </button>
         </nav>
         <a className="guide-link" href="/api/project-report" download>
-          <ArrowDownToLine size={17} /> Project report
+          <ArrowDownToLine size={17} /> Final report
         </a>
         <div className="sidebar-footer">
           <div className="engine-status">
